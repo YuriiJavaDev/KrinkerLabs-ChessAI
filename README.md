@@ -17,9 +17,9 @@ npm test
 npm run dev
 ```
 
-## Stockfish files
+## Stockfish
 
-The game expects the Stockfish WebAssembly build at `dist/client/stockfish/stockfish.js` (with its `.wasm` next to it). The file names depend on the Stockfish version you take; copy them in `tools/build.mjs`. See `THIRD_PARTY.md` for the license duties.
+The build (`tools/build.mjs`) copies a single-thread WebAssembly build from the `stockfish` npm package into `dist/client/stockfish/` together with its license files. If the package is missing, the build continues and the computer mode reports that the computer is unavailable. See `THIRD_PARTY.md` for the license duties.
 
 ## Deploy
 

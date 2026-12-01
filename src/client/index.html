@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <title>KrinkerLabs Chess</title>
+    <title>KrinkerLabs ChessAI</title>
     <meta name="theme-color" content="#0a0612">
     <link rel="stylesheet" href="game.css">
     <script type="module" src="app.js"></script>
@@ -21,6 +21,7 @@
       <button class="btn" id="b-menu" type="button" data-i18n-label="menu">&#9776;</button>
     </header>
     <main class="stage">
+      <h1 id="brand-top" class="mark"></h1>
       <p id="status" class="panel" role="status"></p>
       <div class="scene">
         <div class="tilt">
@@ -28,18 +29,40 @@
           <div class="face"></div>
         </div>
       </div>
-      <button id="copy-link" class="alt" type="button" data-i18n="copyLink"></button>
+      <p id="moves" class="panel moves"></p>
+      <div class="row">
+        <button id="undo" class="alt" type="button" data-i18n="undo" hidden></button>
+        <button id="copy-pgn" class="alt" type="button" data-i18n="copyPgn"></button>
+        <button id="copy-link" class="alt" type="button" data-i18n="copyLink"></button>
+      </div>
     </main>
+    <footer class="site-note">
+      <p><span data-i18n="noteBeta"></span> <a data-bug href="https://krinkerlabs.com/en/contact/" target="_blank" rel="noopener" data-i18n="bug"></a></p>
+      <p data-i18n="noteRights"></p>
+      <p data-i18n="noteTrademark"></p>
+    </footer>
+    <div id="promo" class="overlay" hidden>
+      <div class="card">
+        <p data-i18n="promote"></p>
+        <div class="promo-row"></div>
+      </div>
+    </div>
     <div id="menu" class="overlay">
       <div class="card">
-        <h1 id="brand"></h1>
+        <h2 id="brand" class="mark"></h2>
         <div class="beta">BETA</div>
         <button id="play-online" class="go" type="button" data-i18n="playOnline"></button>
         <button id="play-computer" class="alt" type="button" data-i18n="vsComputer"></button>
+        <label class="opt"><span data-i18n="level"></span>
+          <select id="level">
+            <option value="easy" data-i18n="levelEasy"></option>
+            <option value="medium" data-i18n="levelMedium" selected></option>
+            <option value="strong" data-i18n="levelStrong"></option>
+          </select>
+        </label>
         <button id="continue" class="alt" type="button" data-i18n="continue" hidden></button>
         <a class="alt" href="https://krinkerlabs.com/" data-i18n="home"></a>
-        <p class="bug"><a id="bug" href="https://krinkerlabs.com/en/contact/" target="_blank" rel="noopener" data-i18n="bug"></a></p>
-        <p class="credits" data-i18n="credits"></p>
+        <p class="bug"><a data-bug href="https://krinkerlabs.com/en/contact/" target="_blank" rel="noopener" data-i18n="bug"></a></p>
       </div>
     </div>
   </body>
