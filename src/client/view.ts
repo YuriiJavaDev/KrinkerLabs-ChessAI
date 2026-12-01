@@ -1,8 +1,18 @@
 import { Chess, type Color, type Square } from "chess.js";
 
-/** "1. e4 e5 2. Nf3" from a list of moves in standard notation. */
-export function formatMoves(moves: string[]): string {
-  return moves.map((san, i) => (i % 2 === 0 ? `${i / 2 + 1}. ${san}` : san)).join(" ");
+export interface MoveRow {
+  number: number;
+  white: string;
+  black: string;
+}
+
+/** The last rows of the score sheet: move number, White's move, Black's move (empty if not played yet). */
+export function lastRows(moves: string[], count: number): MoveRow[] {
+  const rows: MoveRow[] = [];
+  for (let i = 0; i < moves.length; i += 2) {
+    rows.push({ number: i / 2 + 1, white: moves[i], black: moves[i + 1] ?? "" });
+  }
+  return rows.slice(-count);
 }
 
 export function kingSquare(game: Chess, color: Color): Square | null {

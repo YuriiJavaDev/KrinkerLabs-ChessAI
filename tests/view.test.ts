@@ -1,14 +1,23 @@
 import { Chess } from "chess.js";
 import { describe, expect, it } from "vitest";
-import { formatMoves, kingSquare, pgnOf } from "../src/client/view";
+import { kingSquare, lastRows, pgnOf } from "../src/client/view";
 
-describe("move list", () => {
-  it("numbers the moves in pairs", () => {
-    expect(formatMoves(["e4", "e5", "Nf3"])).toBe("1. e4 e5 2. Nf3");
+describe("score sheet", () => {
+  const moves = Array.from({ length: 25 }, (_, i) => `m${i + 1}`);
+
+  it("keeps the last ten rows; row n holds plies 2n-1 and 2n", () => {
+    const rows = lastRows(moves, 10);
+    expect(rows).toHaveLength(10);
+    expect(rows[0]).toEqual({ number: 4, white: "m7", black: "m8" });
   });
 
-  it("is empty before the first move", () => {
-    expect(formatMoves([])).toBe("");
+  it("leaves Black's cell empty when Black has not moved yet", () => {
+    expect(lastRows(moves, 10)[9]).toEqual({ number: 13, white: "m25", black: "" });
+  });
+
+  it("returns everything while the game is short", () => {
+    expect(lastRows(["e4", "e5"], 10)).toEqual([{ number: 1, white: "e4", black: "e5" }]);
+    expect(lastRows([], 10)).toEqual([]);
   });
 });
 
