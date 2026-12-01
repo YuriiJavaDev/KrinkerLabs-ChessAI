@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="game.css">
     <script type="module" src="app.js"></script>
   </head>
-  <body>
+  <body data-theme="violet">
     <canvas id="lens-canvas" aria-hidden="true"></canvas>
     <header class="tools">
       <select id="lang" aria-label="Language">
@@ -21,20 +21,41 @@
       <button class="btn" id="b-menu" type="button" data-i18n-label="menu">&#9776;</button>
     </header>
     <main class="stage">
-      <h1 id="brand-top" class="mark"></h1>
-      <p id="status" class="panel" role="status"></p>
-      <div class="scene">
-        <div class="tilt">
-          <div id="board" class="board"></div>
-          <div class="face"></div>
+      <aside class="side side-left">
+        <section class="panel-box">
+          <h2 data-i18n="movesTitle"></h2>
+          <ol id="moves" class="moves-list"></ol>
+        </section>
+        <section id="clock-box" class="panel-box" hidden>
+          <svg id="clock" class="clock-svg" viewBox="0 0 320 190" role="group" aria-label="Chess clock"></svg>
+        </section>
+      </aside>
+      <div class="center">
+        <h1 id="brand-top" class="mark"></h1>
+        <p id="status" class="panel" role="status"></p>
+        <div class="scene">
+          <div class="tilt">
+            <div id="board" class="board"></div>
+            <div id="coords" class="coords" aria-hidden="true"></div>
+            <div class="face"></div>
+          </div>
+        </div>
+        <div class="row">
+          <button id="undo" class="alt" type="button" data-i18n="undo" hidden></button>
+          <button id="copy-pgn" class="alt" type="button" data-i18n="copyPgn"></button>
+          <button id="copy-link" class="alt" type="button" data-i18n="copyLink"></button>
         </div>
       </div>
-      <p id="moves" class="panel moves"></p>
-      <div class="row">
-        <button id="undo" class="alt" type="button" data-i18n="undo" hidden></button>
-        <button id="copy-pgn" class="alt" type="button" data-i18n="copyPgn"></button>
-        <button id="copy-link" class="alt" type="button" data-i18n="copyLink"></button>
-      </div>
+      <aside class="side side-right">
+        <section class="panel-box help-box">
+          <h2 data-i18n="helpTitle"></h2>
+          <p data-i18n="helpMouse"></p>
+          <p class="keys"><kbd>&larr;</kbd><kbd>&uarr;</kbd><kbd>&darr;</kbd><kbd>&rarr;</kbd><kbd>Tab</kbd><kbd>Enter</kbd><kbd>Space</kbd><kbd>Esc</kbd></p>
+          <p data-i18n="helpKeys"></p>
+          <p data-i18n="helpMarks"></p>
+          <p data-i18n="helpClock"></p>
+        </section>
+      </aside>
     </main>
     <footer class="site-note">
       <p><span data-i18n="noteBeta"></span> <a data-bug href="https://krinkerlabs.com/en/contact/" target="_blank" rel="noopener" data-i18n="bug"></a></p>
@@ -47,19 +68,51 @@
         <div class="promo-row"></div>
       </div>
     </div>
+    <div id="draw" class="overlay" hidden>
+      <div class="card">
+        <p data-i18n="drawTitle"></p>
+        <div class="draw-glyph"></div>
+        <p class="draw-result"></p>
+      </div>
+    </div>
     <div id="menu" class="overlay">
       <div class="card">
         <h2 id="brand" class="mark"></h2>
-        <div class="beta">BETA</div>
         <button id="play-online" class="go" type="button" data-i18n="playOnline"></button>
         <button id="play-computer" class="alt" type="button" data-i18n="vsComputer"></button>
-        <label class="opt"><span data-i18n="level"></span>
-          <select id="level">
-            <option value="easy" data-i18n="levelEasy"></option>
-            <option value="medium" data-i18n="levelMedium" selected></option>
-            <option value="strong" data-i18n="levelStrong"></option>
-          </select>
-        </label>
+        <button id="play-local" class="alt" type="button" data-i18n="playLocal"></button>
+        <div class="opts">
+          <div class="opt"><span data-i18n="sideLabel"></span>
+            <div id="side-choice" class="choice">
+              <button type="button" data-value="draw" data-i18n="sideDraw"></button>
+              <button type="button" data-value="w" data-i18n="sideWhite"></button>
+              <button type="button" data-value="b" data-i18n="sideBlack"></button>
+            </div>
+          </div>
+          <div class="opt"><span data-i18n="themeLabel"></span>
+            <div id="theme-choice" class="choice">
+              <button type="button" class="swatch" data-value="violet" data-i18n-label="themeViolet"><i></i></button>
+              <button type="button" class="swatch" data-value="wood" data-i18n-label="themeWood"><i></i></button>
+              <button type="button" class="swatch" data-value="green" data-i18n-label="themeGreen"><i></i></button>
+              <button type="button" class="swatch" data-value="blue" data-i18n-label="themeBlue"><i></i></button>
+            </div>
+          </div>
+          <div class="opt"><span data-i18n="clockLabel"></span>
+            <div id="clock-choice" class="choice">
+              <button type="button" data-value="0" data-i18n="clockOff"></button>
+              <button type="button" data-value="180">3 <span data-i18n="minShort"></span></button>
+              <button type="button" data-value="300">5 <span data-i18n="minShort"></span></button>
+              <button type="button" data-value="600">10 <span data-i18n="minShort"></span></button>
+            </div>
+          </div>
+          <div class="opt"><span data-i18n="level"></span>
+            <select id="level">
+              <option value="easy" data-i18n="levelEasy"></option>
+              <option value="medium" data-i18n="levelMedium" selected></option>
+              <option value="strong" data-i18n="levelStrong"></option>
+            </select>
+          </div>
+        </div>
         <button id="continue" class="alt" type="button" data-i18n="continue" hidden></button>
         <a class="alt" href="https://krinkerlabs.com/" data-i18n="home"></a>
         <p class="bug"><a data-bug href="https://krinkerlabs.com/en/contact/" target="_blank" rel="noopener" data-i18n="bug"></a></p>
