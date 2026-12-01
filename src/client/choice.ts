@@ -1,15 +1,26 @@
-/** A group of toggle buttons (data-value) of which exactly one is pressed. Returns a reader of the current value. */
-export function bindChoice(group: HTMLElement, initial: string, onChange?: (value: string) => void): () => string {
-  let value = initial;
+export interface Choice {
+  value(): string;
+  set(value: string): void;
+}
+
+/** A group of toggle buttons (data-value) of which exactly one is pressed. */
+export function bindChoice(group: HTMLElement, initial: string, onChange?: (value: string) => void): Choice {
+  let current = initial;
   const buttons = Array.from(group.querySelectorAll<HTMLButtonElement>("button[data-value]"));
-  const paint = (): void => buttons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.value === value)));
+  const paint = (): void => buttons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.value === current)));
   for (const button of buttons) {
     button.addEventListener("click", () => {
-      value = button.dataset.value ?? value;
+      current = button.dataset.value ?? current;
       paint();
-      onChange?.(value);
+      onChange?.(current);
     });
   }
   paint();
-  return () => value;
+  return {
+    value: () => current,
+    set(next) {
+      current = next;
+      paint();
+    },
+  };
 }

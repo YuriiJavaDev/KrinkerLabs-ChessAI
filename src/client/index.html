@@ -41,6 +41,13 @@
           </div>
         </div>
         <div class="row">
+          <button id="new-game" class="alt" type="button" data-i18n="newGame"></button>
+          <div class="view-switch"><span data-i18n="viewLabel"></span>
+            <div id="view-choice" class="choice">
+              <button type="button" data-value="w" data-i18n="sideWhite"></button>
+              <button type="button" data-value="b" data-i18n="sideBlack"></button>
+            </div>
+          </div>
           <button id="undo" class="alt" type="button" data-i18n="undo" hidden></button>
           <button id="copy-pgn" class="alt" type="button" data-i18n="copyPgn"></button>
           <button id="copy-link" class="alt" type="button" data-i18n="copyLink"></button>
@@ -78,6 +85,7 @@
     <div id="menu" class="overlay">
       <div class="card">
         <h2 id="brand" class="mark"></h2>
+        <p id="menu-note" class="menu-note" role="status"></p>
         <button id="play-online" class="go" type="button" data-i18n="playOnline"></button>
         <button id="play-computer" class="alt" type="button" data-i18n="vsComputer"></button>
         <button id="play-local" class="alt" type="button" data-i18n="playLocal"></button>
