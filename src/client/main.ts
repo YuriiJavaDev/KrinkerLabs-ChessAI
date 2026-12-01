@@ -42,6 +42,7 @@ const clockBoxEl = byId("clock-box");
 const langEl = byId<HTMLSelectElement>("lang");
 const levelEl = byId<HTMLSelectElement>("level");
 const menuEl = byId("menu");
+const menuNoteEl = byId("menu-note");
 const continueEl = byId("continue");
 const undoEl = byId("undo");
 const copyLinkEl = byId("copy-link");
@@ -57,6 +58,7 @@ let paused = false;
 let flagged: Color | null = null;
 let clock: GameClock | null = null;
 let drawShown = false;
+let viewFlipped = false;
 let status: GameStatus = "playing";
 let picked: Square | null = null;
 let played: string[] = [];
@@ -92,6 +94,10 @@ function setTheme(theme: string): void {
 const sideChoice = bindChoice(byId("side-choice"), "draw");
 const clockChoice = bindChoice(byId("clock-choice"), "600");
 const themeChoice = bindChoice(byId("theme-choice"), storedTheme(), setTheme);
+const viewChoice = bindChoice(byId("view-choice"), "w", (value) => {
+  viewFlipped = value !== seat;
+  render();
+});
 
 function newId(): string {
   return crypto.randomUUID().replace(/-/g, "").slice(0, 12);
@@ -107,6 +113,11 @@ function playerId(): string {
   } catch {
     return newId();
   }
+}
+
+/** The side shown at the bottom of the board: the player's own colour unless the view was flipped. */
+function viewSide(): Color {
+  return viewFlipped ? (seat === "w" ? "b" : "w") : seat;
 }
 
 function statusKey(): StatusKey {
@@ -139,8 +150,10 @@ function renderMoves(): void {
 function render(): void {
   const targets = picked ? game.moves({ square: picked, verbose: true }).map((m) => m.to) : [];
   const check = game.isCheck() ? kingSquare(game, game.turn()) : null;
-  drawBoard(boardEl, game, seat, { picked, targets, check, last }, onPick);
-  drawCoords(coordsEl, seat);
+  const side = viewSide();
+  drawBoard(boardEl, game, side, { picked, targets, check, last }, onPick);
+  drawCoords(coordsEl, side);
+  viewChoice.set(side);
   renderMoves();
   statusEl.textContent = started ? t(statusKey()) : "";
   clockBoxEl.hidden = clock === null;
@@ -201,7 +214,7 @@ function onDrop(from: Square, to: Square): void {
 }
 
 function setupClock(): void {
-  const seconds = Number(clockChoice());
+  const seconds = Number(clockChoice.value());
   clock = seconds > 0 ? new GameClock(seconds * 1000) : null;
   clockView.attach(clock);
 }
@@ -239,8 +252,10 @@ function enterGame(next: Mode): void {
   paused = false;
   flagged = null;
   drawShown = false;
+  viewFlipped = false;
   clock = null;
   clockView.attach(null);
+  menuNoteEl.textContent = "";
   menuEl.hidden = true;
   socket?.close();
   socket = null;
@@ -279,6 +294,7 @@ function beginOnline(roomId: string): void {
     if (socket !== ws || playable) return;
     offline = true;
     render();
+    showMenu(t("offline"));
   };
   submit = (from, to, promotion) => ws.send(JSON.stringify({ type: "move", from, to, promotion }));
   render();
@@ -314,7 +330,7 @@ function resetPosition(): void {
 async function beginComputer(): Promise<void> {
   enterGame("computer");
   resetPosition();
-  const choice = sideChoice();
+  const choice = sideChoice.value();
   seat = choice === "draw" ? (Math.random() < 0.5 ? "w" : "b") : choice === "b" ? "b" : "w";
   setupClock();
   submit = (from, to, promotion) => {
@@ -363,7 +379,8 @@ function undoMove(): void {
   render();
 }
 
-function showMenu(): void {
+function showMenu(note = ""): void {
+  menuNoteEl.textContent = note;
   continueEl.hidden = !started;
   menuEl.hidden = false;
 }
@@ -393,7 +410,8 @@ byId("play-online").addEventListener("click", () => beginOnline(newId()));
 byId("play-computer").addEventListener("click", () => void beginComputer());
 byId("play-local").addEventListener("click", beginLocal);
 continueEl.addEventListener("click", () => (menuEl.hidden = true));
-byId("b-menu").addEventListener("click", showMenu);
+byId("b-menu").addEventListener("click", () => showMenu());
+byId("new-game").addEventListener("click", () => showMenu());
 byId("b-sound").addEventListener("click", (event) => {
   (event.currentTarget as HTMLElement).style.opacity = toggleSound() ? "1" : "0.45";
 });
@@ -415,7 +433,7 @@ enableDrag(boardEl, {
   onDrop,
 });
 
-setTheme(themeChoice());
+setTheme(themeChoice.value());
 const lang = initialLanguage();
 langEl.value = lang;
 setLanguage(lang);
