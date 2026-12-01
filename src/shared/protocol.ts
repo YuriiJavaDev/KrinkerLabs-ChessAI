@@ -14,6 +14,7 @@ export interface GameState {
   seat: Color | null;
   ready: boolean;
   status: GameStatus;
+  last: { from: string; to: string } | null;
 }
 
 export type ServerMessage = GameState | { type: "error"; code: "bad_message" | "not_your_turn" | "illegal_move" };

@@ -90,17 +90,23 @@ export class GameRoom {
     return this.ctx.storage.put(SAVE_KEY, { pgn: this.game.pgn(), seats: this.seats } satisfies SavedGame);
   }
 
+  private lastMove(): { from: string; to: string } | null {
+    const last = this.game.history({ verbose: true }).at(-1);
+    return last ? { from: last.from, to: last.to } : null;
+  }
+
   private broadcast(): void {
+    const shared = {
+      type: "state" as const,
+      fen: this.game.fen(),
+      history: this.game.history(),
+      turn: this.game.turn(),
+      ready: this.isReady(),
+      status: statusOf(this.game),
+      last: this.lastMove(),
+    };
     for (const ws of this.ctx.getWebSockets()) {
-      const state: GameState = {
-        type: "state",
-        fen: this.game.fen(),
-        history: this.game.history(),
-        turn: this.game.turn(),
-        seat: this.seatOfSocket(ws),
-        ready: this.isReady(),
-        status: statusOf(this.game),
-      };
+      const state: GameState = { ...shared, seat: this.seatOfSocket(ws) };
       this.send(ws, state);
     }
   }
