@@ -67,7 +67,7 @@ a { color: var(--brand-400); text-underline-offset: 0.2em; }
 .tools .select-list { inset-inline: auto 0; min-width: 11rem; }
 
 /* Page layout: moves and clock on the left, the board in the middle, controls on the right */
-.stage { position: relative; z-index: 1; flex: 1; display: grid; grid-template-columns: minmax(11rem, 1fr) auto minmax(11rem, 1fr); gap: 1.5rem; align-items: center; justify-items: center; padding: 2.6rem 1.5rem 4.5rem; }
+.stage { position: relative; z-index: 1; flex: 1; display: grid; grid-template-columns: minmax(11rem, 1fr) auto minmax(11rem, 1fr); gap: 8.5rem; align-items: center; justify-items: center; padding: 2.6rem 1.5rem 4.5rem; }
 .center { display: grid; justify-items: center; gap: 0.9rem; }
 .side { display: grid; gap: 1rem; width: 100%; max-width: 21rem; align-self: stretch; }
 .side-left { justify-self: end; grid-template-rows: 1fr 1fr; }
