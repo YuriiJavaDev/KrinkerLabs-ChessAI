@@ -67,7 +67,7 @@ a { color: var(--brand-400); text-underline-offset: 0.2em; }
 .tools .select-list { inset-inline: auto 0; min-width: 11rem; }
 
 /* Page layout: moves and clock on the left, the board in the middle, controls on the right */
-.stage { position: relative; z-index: 1; flex: 1; display: grid; grid-template-columns: minmax(11rem, 1fr) auto minmax(11rem, 1fr); gap: 8.5rem; align-items: center; justify-items: center; padding: 2.6rem 1.5rem 4.5rem; }
+.stage { position: relative; z-index: 1; flex: 1; display: grid; grid-template-columns: minmax(11rem, 1fr) auto minmax(11rem, 1fr); gap: 8.5rem; align-items: center; justify-items: center; padding: 2.6rem 1.5rem 0.5rem; }
 .center { display: grid; justify-items: center; gap: 0.9rem; }
 .side { display: grid; gap: 1rem; width: 100%; max-width: 21rem; align-self: stretch; }
 .side-left { justify-self: end; grid-template-rows: 1fr 1fr; }
@@ -77,7 +77,7 @@ a { color: var(--brand-400); text-underline-offset: 0.2em; }
 .panel { margin: 0; min-height: 2.6rem; padding: 0.6rem 1.6rem; border-radius: 0.8rem; background: linear-gradient(90deg, transparent, var(--surface) 15%, var(--surface) 85%, transparent); text-align: center; }
 .panel-box { padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); backdrop-filter: blur(8px); }
 .panel-box h2 { margin: 0 0 0.5rem; color: var(--brand-300); font-size: 0.95rem; font-weight: 700; }
-.row { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; }
+.row { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; margin: 2.5rem 0 0 0; }
 .moves-list { direction: ltr; display: grid; gap: 0.15rem; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
 .moves-list li { display: grid; grid-template-columns: 2.4rem 1fr 1fr; }
 .moves-list li:last-child { color: #fff; }
@@ -89,7 +89,7 @@ kbd { display: inline-block; min-width: 1.7rem; margin: 0.1rem; padding: 0.1rem 
 .clock-rim.low { stroke: #e5484d; }
 .clock-button { cursor: pointer; transition: transform 0.08s; }
 .clock-button.pressed { transform: translateY(5px); }
-.site-note { position: relative; z-index: 1; padding: 0.8rem 1rem 1.4rem; text-align: center; font-size: 0.85rem; line-height: 1.5; color: var(--muted); }
+.site-note { position: relative; z-index: 1; padding: 0 1rem 1.4rem; text-align: center; font-size: 0.85rem; line-height: 1.5; color: var(--muted); }
 .site-note p { margin: 0 auto; max-width: 60rem; }
 @media (max-width: 1100px) {
   .stage { grid-template-columns: minmax(0, 1fr); padding-bottom: 2rem; }
