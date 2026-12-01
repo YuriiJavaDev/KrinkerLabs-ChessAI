@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>KrinkerLabs Chess</title>
+    <meta name="theme-color" content="#0a0612">
+    <link rel="stylesheet" href="game.css">
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <canvas id="lens-canvas" aria-hidden="true"></canvas>
+    <header class="tools">
+      <select id="lang" aria-label="Language">
+        <option value="en">English</option>
+        <option value="uk">Українська</option>
+        <option value="he">עברית</option>
+        <option value="ru">Русский</option>
+      </select>
+      <button class="btn" id="b-sound" type="button" data-i18n-label="sound">&#9834;</button>
+      <button class="btn" id="b-menu" type="button" data-i18n-label="menu">&#9776;</button>
+    </header>
+    <main class="stage">
+      <p id="status" class="panel" role="status"></p>
+      <div class="scene">
+        <div class="tilt">
+          <div id="board" class="board"></div>
+          <div class="face"></div>
+        </div>
+      </div>
+      <button id="copy-link" class="alt" type="button" data-i18n="copyLink"></button>
+    </main>
+    <div id="menu" class="overlay">
+      <div class="card">
+        <h1 id="brand"></h1>
+        <div class="beta">BETA</div>
+        <button id="play-online" class="go" type="button" data-i18n="playOnline"></button>
+        <button id="play-computer" class="alt" type="button" data-i18n="vsComputer"></button>
+        <button id="continue" class="alt" type="button" data-i18n="continue" hidden></button>
+        <a class="alt" href="https://krinkerlabs.com/" data-i18n="home"></a>
+        <p class="bug"><a id="bug" href="https://krinkerlabs.com/en/contact/" target="_blank" rel="noopener" data-i18n="bug"></a></p>
+        <p class="credits" data-i18n="credits"></p>
+      </div>
+    </div>
+  </body>
+</html>
