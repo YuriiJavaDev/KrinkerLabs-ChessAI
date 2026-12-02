@@ -27,7 +27,7 @@ async function copyEngine() {
   if (!existsSync(engineRoot)) return console.warn("Stockfish package not installed, the computer mode is off.");
   const files = await listFiles(engineRoot);
   const script = pickScript(files);
-  if (!script) return console.warn("No single-thread Stockfish build found, the computer mode is off.");
+  if (!script) return console.warn("No single-thread Stockfish build found; files seen:", files.join(", "));
   const dir = dirname(script);
   const stem = basename(script, ".js");
   const target = join(out, "stockfish");
@@ -36,6 +36,7 @@ async function copyEngine() {
   const licenses = files.filter((f) => dirname(f) === engineRoot && /^(copying|license)/i.test(basename(f)));
   for (const file of [...parts, ...licenses]) await cp(file, join(target, basename(file)));
   await writeFile(join(target, "engine.json"), JSON.stringify({ script: basename(script) }));
+  console.log("Stockfish copied:", parts.map((f) => basename(f)).join(", "));
 }
 
 await mkdir(out, { recursive: true });
