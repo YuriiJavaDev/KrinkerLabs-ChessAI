@@ -6,13 +6,13 @@ export interface MoveRow {
   black: string;
 }
 
-/** The last rows of the score sheet: move number, White's move, Black's move (empty if not played yet). */
-export function lastRows(moves: string[], count: number): MoveRow[] {
+/** The score sheet: move number, White's move, Black's move (empty if not played yet). */
+export function scoreRows(moves: string[]): MoveRow[] {
   const rows: MoveRow[] = [];
   for (let i = 0; i < moves.length; i += 2) {
     rows.push({ number: i / 2 + 1, white: moves[i], black: moves[i + 1] ?? "" });
   }
-  return rows.slice(-count);
+  return rows;
 }
 
 export function kingSquare(game: Chess, color: Color): Square | null {

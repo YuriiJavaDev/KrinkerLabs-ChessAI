@@ -7,12 +7,12 @@
   "scripts": {
     "build": "node tools/build.mjs",
     "test": "vitest run",
+    "engine-check": "node --experimental-strip-types tools/engine-check.ts",
     "typecheck": "tsc -p tsconfig.client.json && tsc -p tsconfig.server.json",
     "dev": "npm run build && wrangler dev",
     "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": { "chess.js": "^1.0.0" },
-  "optionalDependencies": { "stockfish": "^16.0.0" },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261127.1",
     "esbuild": "^0.24.0",

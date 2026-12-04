@@ -78,9 +78,9 @@ a { color: var(--brand-400); text-underline-offset: 0.2em; }
 .panel-box { padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); backdrop-filter: blur(8px); }
 .panel-box h2 { margin: 0 0 0.5rem; color: var(--brand-300); font-size: 0.95rem; font-weight: 700; }
 .row { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; align-items: center; margin: 2.5rem 0 0 0; }
-.moves-list { direction: ltr; display: grid; gap: 0.15rem; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
-.moves-list li { display: grid; grid-template-columns: 2.4rem 1fr 1fr; }
-.moves-list li:last-child { color: #fff; }
+.moves-list { --row-height: 1.6rem; direction: ltr; display: block; height: calc(var(--rows, 10) * var(--row-height)); overflow-y: auto; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 0.9rem; font-variant-numeric: tabular-nums; scrollbar-width: thin; scrollbar-color: var(--brand-500) transparent; }
+.moves-list li { display: grid; grid-template-columns: 2.4rem 1fr 1fr; height: var(--row-height); line-height: var(--row-height); }
+.moves-list li.current { color: #fff; }
 .help-box p { margin: 0.5rem 0 0; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
 .help-box .keys { line-height: 2; }
 kbd { display: inline-block; min-width: 1.7rem; margin: 0.1rem; padding: 0.1rem 0.45rem; border: 1px solid rgba(255, 255, 255, 0.3); border-bottom-width: 3px; border-radius: 6px; background: rgba(255, 255, 255, 0.08); font: 600 0.8rem ui-monospace, monospace; text-align: center; }

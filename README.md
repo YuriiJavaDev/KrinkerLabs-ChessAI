@@ -17,9 +17,17 @@ npm test
 npm run dev
 ```
 
-## Stockfish
+## Computer player
 
-The build (`tools/build.mjs`) copies a single-thread WebAssembly build from the `stockfish` npm package into `dist/client/stockfish/` together with its license files. If the package is missing, the build continues and the computer mode reports that the computer is unavailable. See `THIRD_PARTY.md` for the license duties.
+`src/engine` is our own engine and runs in a Web Worker (`engine-worker.js`): board with make and unmake, move generation checked against published perft numbers, iterative deepening search, evaluation, opening book. Levels: Easy, Medium, Strong, Maximum.
+
+```
+npm run engine-check -- perft     # move generation against published numbers
+npm run engine-check -- speed     # nodes per second
+npm run engine-check -- match 4   # self-play matches (needs Node 22.6 or newer)
+```
+
+An extra opening book can be built from games (for example the open Lichess database) with `tools/build-book.ts` and placed in `data/book.json`; the build copies it next to the game.
 
 ## Deploy
 

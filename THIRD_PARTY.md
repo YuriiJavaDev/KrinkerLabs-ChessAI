@@ -2,5 +2,7 @@
 
 | Component | License | Note |
 | --- | --- | --- |
-| chess.js | BSD-2-Clause | Move generation and rules, bundled into app.js. |
-| Stockfish (WASM) | GPL-3.0 | Not part of this repository. Run as a separate Web Worker, unmodified. The license text and a link to the Stockfish source must be shown in the game's "About" window. Confirm the licensing decision before public release. |
+| chess.js | BSD-2-Clause | Rules for the board on the page, bundled into app.js. |
+
+The computer player (`src/engine`) is written for this project and uses no third-party engine code.
+Opening lines in `src/engine/book-lines.ts` are standard opening theory written out as move lists.
