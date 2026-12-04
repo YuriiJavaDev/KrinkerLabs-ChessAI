@@ -1,92 +1,55 @@
-import { Chess } from "chess.js";
-import { chooseMove, type ChosenMove } from "./simple-engine";
+/** The computer player runs in a Web Worker (engine-worker.js), so that thinking never freezes the page. */
+export type LevelName = "easy" | "medium" | "strong" | "max";
 
-/**
- * Stockfish runs as a separate, unmodified Web Worker and is driven through UCI text commands.
- * If it cannot be loaded or does not answer in time, the built-in engine plays instead.
- */
-const ENGINE_DIR = "stockfish/";
-const SEARCH_GRACE_MS = 5000;
-const THINK_PAUSE_MS = 30;
-const EASY_SKILL = 4;
-const MEDIUM_SKILL = 12;
-const EASY_RANDOM_CHANCE = 0.25;
+const WORKER_URL = "engine-worker.js";
+const REPLY_TIMEOUT_MS = 30_000;
 
-export interface EngineLevel {
-  skill: number;
-  movetimeMs: number;
+interface Pending {
+  resolve(move: string): void;
+  reject(error: Error): void;
+  timer: ReturnType<typeof setTimeout>;
 }
 
-let workerPromise: Promise<Worker> | null = null;
-let queue: Promise<unknown> = Promise.resolve();
-let stockfishBroken = false;
+let worker: Worker | null = null;
+let nextId = 1;
+const pending = new Map<number, Pending>();
 
-async function loadWorker(): Promise<Worker> {
-  const response = await fetch(`${ENGINE_DIR}engine.json`);
-  if (!response.ok) throw new Error(`engine files are missing (${response.status})`);
-  const { script } = (await response.json()) as { script: string };
-  return new Worker(`${ENGINE_DIR}${script}`);
-}
-
-async function search(fen: string, level: EngineLevel): Promise<string> {
-  workerPromise ??= loadWorker();
-  const worker = await workerPromise;
-  return new Promise((resolve, reject) => {
-    let timer: ReturnType<typeof setTimeout>;
-    const finish = (): void => {
-      clearTimeout(timer);
-      worker.removeEventListener("message", onMessage);
-      worker.removeEventListener("error", onError);
-    };
-    const onMessage = (event: MessageEvent): void => {
-      const match = /^bestmove (\S+)/.exec(String(event.data));
-      if (!match) return;
-      finish();
-      resolve(match[1]);
-    };
-    const onError = (): void => {
-      finish();
-      reject(new Error("engine failed"));
-    };
-    timer = setTimeout(() => {
-      finish();
-      reject(new Error("engine did not answer"));
-    }, level.movetimeMs + SEARCH_GRACE_MS);
-    worker.addEventListener("message", onMessage);
-    worker.addEventListener("error", onError);
-    worker.postMessage(`setoption name Skill Level value ${level.skill}`);
-    worker.postMessage(`position fen ${fen}`);
-    worker.postMessage(`go movetime ${level.movetimeMs}`);
-  });
-}
-
-function depthFor(level: EngineLevel): number {
-  if (level.skill <= EASY_SKILL) return 1;
-  return level.skill <= MEDIUM_SKILL ? 2 : 3;
-}
-
-async function builtInMove(fen: string, level: EngineLevel): Promise<string> {
-  await new Promise((resolve) => setTimeout(resolve, THINK_PAUSE_MS));
-  const game = new Chess(fen);
-  const guess = level.skill <= EASY_SKILL && Math.random() < EASY_RANDOM_CHANCE;
-  const legal = game.moves({ verbose: true });
-  const move: ChosenMove | null | undefined = guess ? legal[Math.floor(Math.random() * legal.length)] : chooseMove(game, depthFor(level));
-  if (!move) throw new Error("no legal moves");
-  return `${move.from}${move.to}${move.promotion ?? ""}`;
-}
-
-/** Returns the best move in UCI form, for example "e2e4" or "e7e8q". Stockfish requests run one after another. */
-export async function bestMove(fen: string, level: EngineLevel): Promise<string> {
-  if (!stockfishBroken) {
-    try {
-      const result = queue.then(() => search(fen, level));
-      queue = result.catch(() => undefined);
-      return await result;
-    } catch (error) {
-      stockfishBroken = true;
-      workerPromise = null;
-      console.warn("Stockfish is unavailable, the built-in engine plays instead:", error);
-    }
+function failAll(error: Error): void {
+  for (const request of pending.values()) {
+    clearTimeout(request.timer);
+    request.reject(error);
   }
-  return builtInMove(fen, level);
+  pending.clear();
+  worker?.terminate();
+  worker = null;
+}
+
+function engineWorker(): Worker {
+  if (worker) return worker;
+  const created = new Worker(WORKER_URL);
+  created.addEventListener("message", (event: MessageEvent<{ id: number; move?: string; error?: string }>) => {
+    const { id, move, error } = event.data;
+    const request = pending.get(id);
+    if (!request) return;
+    clearTimeout(request.timer);
+    pending.delete(id);
+    if (move) request.resolve(move);
+    else request.reject(new Error(error ?? "no move"));
+  });
+  created.addEventListener("error", () => failAll(new Error("engine worker failed")));
+  worker = created;
+  return created;
+}
+
+/** The computer's reply to the game so far (moves as "e2e4", "e7e8q"), as a move of the same form. */
+export function bestMove(moves: string[], level: LevelName): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const id = nextId++;
+    const timer = setTimeout(() => {
+      pending.delete(id);
+      reject(new Error("engine did not answer"));
+    }, REPLY_TIMEOUT_MS);
+    pending.set(id, { resolve, reject, timer });
+    engineWorker().postMessage({ id, moves, level });
+  });
 }

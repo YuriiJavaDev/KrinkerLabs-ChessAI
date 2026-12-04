@@ -8,23 +8,19 @@ import { GameClock } from "./clock";
 import { createClockView } from "./clock-view";
 import { showDraw } from "./draw";
 import { enableDrag } from "./drag";
-import { bestMove, type EngineLevel } from "./engine";
+import { bestMove, type LevelName } from "./engine";
 import { applyLanguage, initialLanguage, isLang, t, type Key, type Lang, type StatusKey } from "./i18n";
 import { startLens } from "./lens";
 import { askPromotion } from "./promotion";
 import { enhanceSelect } from "./select";
 import { playMove, toggleSound } from "./sound";
-import { kingSquare, lastRows, pgnOf } from "./view";
+import { kingSquare, pgnOf, scoreRows } from "./view";
 
-const LEVELS: Record<string, EngineLevel> = {
-  easy: { skill: 3, movetimeMs: 300 },
-  medium: { skill: 9, movetimeMs: 600 },
-  strong: { skill: 17, movetimeMs: 1200 },
-};
+const LEVEL_NAMES: readonly string[] = ["easy", "medium", "strong", "max"];
 const PLAYER_ID_KEY = "krinkerlabs.chess.player";
 const THEME_KEY = "krinkerlabs.chess.theme";
 const COPIED_MS = 1500;
-const MOVES_SHOWN = 10;
+const MOVE_ROWS = 10;
 const BRAND_PRODUCT = "CHESSAI";
 
 type Mode = "online" | "computer" | "local";
@@ -133,18 +129,28 @@ function statusKey(): StatusKey {
   return game.turn() === seat ? "yourTurn" : "opponentTurn";
 }
 
+function scoreRow(cells: string[]): HTMLElement {
+  const item = document.createElement("li");
+  for (const text of cells) {
+    const cell = document.createElement("span");
+    cell.textContent = text;
+    item.append(cell);
+  }
+  return item;
+}
+
+/** The score sheet always has room for MOVE_ROWS rows, so the panel keeps its size; longer games scroll. */
 function renderMoves(): void {
-  movesEl.replaceChildren(
-    ...lastRows(played, MOVES_SHOWN).map((row) => {
-      const item = document.createElement("li");
-      for (const text of [`${row.number}.`, row.white, row.black]) {
-        const cell = document.createElement("span");
-        cell.textContent = text;
-        item.append(cell);
-      }
-      return item;
-    }),
-  );
+  const stickToEnd = movesEl.scrollTop + movesEl.clientHeight >= movesEl.scrollHeight - 4;
+  const rows = scoreRows(played).map((row) => scoreRow([`${row.number}.`, row.white, row.black]));
+  rows[rows.length - 1]?.classList.add("current");
+  const blanks = Array.from({ length: Math.max(0, MOVE_ROWS - rows.length) }, () => scoreRow(["", "", ""]));
+  movesEl.replaceChildren(...rows, ...blanks);
+  if (stickToEnd) movesEl.scrollTop = movesEl.scrollHeight;
+}
+
+function levelName(): LevelName {
+  return (LEVEL_NAMES.includes(levelEl.value) ? levelEl.value : "medium") as LevelName;
 }
 
 function render(): void {
@@ -305,7 +311,10 @@ async function computerReply(): Promise<void> {
   const mine = session;
   engineBusy = true;
   try {
-    const uci = await bestMove(game.fen(), LEVELS[levelEl.value] ?? LEVELS.medium);
+    const uci = await bestMove(
+      game.history({ verbose: true }).map((m) => m.from + m.to + (m.promotion ?? "")),
+      levelName(),
+    );
     if (mine !== session) return;
     const move = game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
     last = { from: move.from, to: move.to };
@@ -405,6 +414,7 @@ for (const id of ["brand", "brand-top"]) {
   byId(id).replaceChildren(brandMark(BRAND_PRODUCT));
   byId(id).setAttribute("aria-label", "KrinkerLabs ChessAI");
 }
+movesEl.style.setProperty("--rows", String(MOVE_ROWS));
 langEl.addEventListener("change", () => isLang(langEl.value) && setLanguage(langEl.value));
 byId("play-online").addEventListener("click", () => beginOnline(newId()));
 byId("play-computer").addEventListener("click", () => void beginComputer());

@@ -47,7 +47,28 @@ function buildDial(root: Element, side: Color, onToggle: () => void): Dial {
   const cx = CENTER_X[side];
   const cy = CENTER_Y;
   node("rect", { x: cx - 14, y: 40, width: 28, height: 10, fill: "#0e0719" }, root);
-  const button = node("rect", { x: cx - 44, y: 10, width: 88, height: 34, rx: 10, fill: "url(#clock-button)", stroke: "#7a4b0c", "stroke-width": 2, class: "clock-button", role: "button", tabindex: 0, "data-i18n-label": "clockPause" }, root);
+  const button = node("g", { class: "clock-button", role: "button", tabindex: 0, "data-i18n-label": "clockPause" }, root);
+  node("rect", { x: cx - 44, y: 10, width: 88, height: 34, rx: 10, fill: "url(#clock-button)", stroke: "#7a4b0c", "stroke-width": 2 }, button);
+  const white = side === "w";
+  node(
+    "text",
+    {
+      x: cx,
+      y: 33,
+      "text-anchor": "middle",
+      "font-size": 15,
+      "font-weight": 800,
+      fill: white ? "#ffffff" : "#000000",
+      // White text gets a thin dark outline so that it stays readable on the yellow button.
+      stroke: white ? "#7a4b0c" : "none",
+      "stroke-width": 2.5,
+      "stroke-linejoin": "round",
+      "paint-order": "stroke",
+      "data-i18n": white ? "sideWhite" : "sideBlack",
+    },
+    button,
+    white ? "White" : "Black",
+  );
   button.addEventListener("click", onToggle);
   button.addEventListener("keydown", (event) => {
     if ((event as KeyboardEvent).key !== "Enter" && (event as KeyboardEvent).key !== " ") return;
