@@ -23,6 +23,18 @@ describe("messages from a browser", () => {
     expect(parseClientMessage(JSON.stringify({ type: "move", from: "b7", to: "b8", promotion: "q" }))).toEqual({ type: "move", from: "b7", to: "b8", promotion: "q" });
   });
 
+  it("reads the time control and the name of a join, and drops values that are not allowed", () => {
+    expect(parseClientMessage(JSON.stringify({ type: "join", time: 300, name: " Юрий " }))).toEqual({ type: "join", time: 300, name: "Юрий" });
+    expect(parseClientMessage(JSON.stringify({ type: "join", time: 7, name: "<>" }))).toEqual({ type: "join" });
+    expect(parseClientMessage(JSON.stringify({ type: "join", time: "300" }))).toEqual({ type: "join" });
+  });
+
+  it("accepts a new name (or none) and a flag claim", () => {
+    expect(parseClientMessage(JSON.stringify({ type: "name", name: "Anna" }))).toEqual({ type: "name", name: "Anna" });
+    expect(parseClientMessage(JSON.stringify({ type: "name", name: "" }))).toEqual({ type: "name", name: null });
+    expect(parseClientMessage(JSON.stringify({ type: "flag", side: "w" }))).toEqual({ type: "flag" });
+  });
+
   it("accepts a resignation and keeps nothing else from it", () => {
     expect(parseClientMessage(JSON.stringify({ type: "resign", seat: "b" }))).toEqual({ type: "resign" });
   });

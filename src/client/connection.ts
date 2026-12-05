@@ -1,5 +1,5 @@
-import type { GameState, ServerMessage } from "../shared/protocol";
-import { keepSeatKey, seatKeyFor } from "./seat-key";
+import type { ClientMessage, GameState, ServerMessage } from "../shared/protocol";
+import { openSeatKeyStore, type SeatKeyStore } from "./seat-key";
 import { socketUrl } from "./server";
 
 export type LinkState = "connecting" | "open" | "reconnecting" | "offline";
@@ -15,6 +15,8 @@ export function retryDelay(attempt: number): number {
 interface Handlers {
   onState(state: GameState): void;
   onLink(state: LinkState): void;
+  /** What the player brings to the game on every (re)connection: the time control for a new game and their name. */
+  joinDetails(): { time: number; name: string | null };
 }
 
 /**
@@ -28,6 +30,7 @@ export class RoomConnection {
   private everOpen = false;
   private closed = false;
   private retryTimer = 0;
+  private keys: SeatKeyStore | null = null;
   private readonly retryNow = () => this.reconnect();
 
   constructor(
@@ -35,15 +38,29 @@ export class RoomConnection {
     private readonly handlers: Handlers,
   ) {
     addEventListener("online", this.retryNow);
-    this.connect();
+    this.handlers.onLink("connecting");
+    void openSeatKeyStore(roomId).then((keys) => {
+      this.keys = keys;
+      if (this.closed) keys.release();
+      else this.connect();
+    });
   }
 
   sendMove(from: string, to: string, promotion?: string): void {
-    if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify({ type: "move", from, to, promotion }));
+    this.send({ type: "move", from, to, promotion });
   }
 
   sendResign(): void {
-    if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify({ type: "resign" }));
+    this.send({ type: "resign" });
+  }
+
+  sendName(name: string | null): void {
+    this.send({ type: "name", name });
+  }
+
+  /** Asks the server to check a fallen flag; it decides by its own clock. */
+  sendFlag(): void {
+    this.send({ type: "flag" });
   }
 
   close(): void {
@@ -52,6 +69,11 @@ export class RoomConnection {
     removeEventListener("online", this.retryNow);
     this.socket?.close();
     this.socket = null;
+    this.keys?.release();
+  }
+
+  private send(message: ClientMessage): void {
+    if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(message));
   }
 
   private connect(): void {
@@ -62,7 +84,8 @@ export class RoomConnection {
       this.attempt = 0;
       this.everOpen = true;
       this.handlers.onLink("open");
-      ws.send(JSON.stringify({ type: "join", key: seatKeyFor(this.roomId) }));
+      const { time, name } = this.handlers.joinDetails();
+      this.send({ type: "join", key: this.keys?.get(), time, name: name ?? undefined });
     };
     ws.onmessage = (event) => this.receive(JSON.parse(event.data as string) as ServerMessage);
     ws.onclose = () => {
@@ -84,7 +107,7 @@ export class RoomConnection {
   }
 
   private receive(message: ServerMessage): void {
-    if (message.type === "seat") keepSeatKey(this.roomId, message.key);
+    if (message.type === "seat") this.keys?.set(message.key);
     else if (message.type === "state") this.handlers.onState(message);
   }
 }
