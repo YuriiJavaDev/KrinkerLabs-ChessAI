@@ -14,6 +14,7 @@ import { bestMove, type LevelName } from "./engine";
 import { applyLanguage, initialLanguage, isLang, t, type Key, type Lang, type StatusKey } from "./i18n";
 import { startLens } from "./lens";
 import { askPromotion } from "./promotion";
+import { browserInviteTools, sendInvite } from "./invite";
 import { enhanceSelect } from "./select";
 import { newRoomId } from "./server";
 import { playMove, toggleSound } from "./sound";
@@ -22,6 +23,8 @@ import { kingSquare, pgnOf, resultOf, scoreRows } from "./view";
 const LEVEL_NAMES: readonly string[] = ["easy", "medium", "strong", "max"];
 const THEME_KEY = "krinkerlabs.chess.theme";
 const COPIED_MS = 1500;
+/** The note "link copied, send it" stays a little longer than "Copied": it says what to do next. */
+const INVITE_NOTE_MS = 5000;
 const MOVE_ROWS = 10;
 const BRAND_PRODUCT = "CHESSAI";
 
@@ -159,7 +162,9 @@ function render(): void {
   renderMoves();
   statusEl.textContent = started ? t(statusKey()) : "";
   clockBoxEl.hidden = clock === null;
-  copyLinkEl.hidden = mode !== "online";
+  // The invitation is the one thing to do while the opponent has not come; the record makes sense once there are moves.
+  copyLinkEl.hidden = !(mode === "online" && started && !playable && !watching && link === "open");
+  copyPgnEl.hidden = played.length === 0;
   undoEl.hidden = mode !== "computer";
   resignEl.hidden = !started || !playable || finished();
 }
@@ -431,6 +436,13 @@ function setLanguage(lang: Lang): void {
   render();
 }
 
+async function sendInvitation(): Promise<void> {
+  const result = await sendInvite(location.href, t("inviteTitle"), browserInviteTools());
+  if (result === "cancelled") return;
+  copyLinkEl.textContent = t(result === "shared" ? "inviteSent" : "inviteCopied");
+  setTimeout(() => (copyLinkEl.textContent = t("copyLink")), INVITE_NOTE_MS);
+}
+
 function copyText(button: HTMLElement, text: string, label: Key): void {
   void navigator.clipboard.writeText(text);
   button.textContent = t("copied");
@@ -453,7 +465,7 @@ byId("b-sound").addEventListener("click", (event) => {
   (event.currentTarget as HTMLElement).style.opacity = toggleSound() ? "1" : "0.45";
 });
 undoEl.addEventListener("click", undoMove);
-copyLinkEl.addEventListener("click", () => copyText(copyLinkEl, location.href, "copyLink"));
+copyLinkEl.addEventListener("click", () => void sendInvitation());
 copyPgnEl.addEventListener("click", () => copyText(copyPgnEl, pgnOf(played, resultOf(winnerOffBoard())), "copyPgn"));
 boardEl.addEventListener("keydown", (event) => {
   if (event.key !== "Escape" || !picked) return;
@@ -475,5 +487,5 @@ const lang = initialLanguage();
 langEl.value = lang;
 setLanguage(lang);
 startLens(byId<HTMLCanvasElement>("lens-canvas"));
-const invite = location.hash.slice(1);
-if (invite) beginOnline(invite);
+const invitedRoom = location.hash.slice(1);
+if (invitedRoom) beginOnline(invitedRoom);
