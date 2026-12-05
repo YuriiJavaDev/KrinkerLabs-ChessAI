@@ -1,11 +1,12 @@
 import { Chess, type Square } from "chess.js";
-import type { Color, ServerMessage } from "../shared/protocol";
+import type { Color, GameState } from "../shared/protocol";
 import { statusOf, type GameStatus } from "../shared/status";
 import { drawBoard, drawCoords } from "./board";
 import { brandMark } from "./brand";
 import { bindChoice } from "./choice";
 import { GameClock } from "./clock";
 import { createClockView } from "./clock-view";
+import { RoomConnection, type LinkState } from "./connection";
 import { showDraw } from "./draw";
 import { enableDrag } from "./drag";
 import { bestMove, type LevelName } from "./engine";
@@ -13,11 +14,11 @@ import { applyLanguage, initialLanguage, isLang, t, type Key, type Lang, type St
 import { startLens } from "./lens";
 import { askPromotion } from "./promotion";
 import { enhanceSelect } from "./select";
+import { newRoomId } from "./server";
 import { playMove, toggleSound } from "./sound";
 import { kingSquare, pgnOf, scoreRows } from "./view";
 
 const LEVEL_NAMES: readonly string[] = ["easy", "medium", "strong", "max"];
-const PLAYER_ID_KEY = "krinkerlabs.chess.player";
 const THEME_KEY = "krinkerlabs.chess.theme";
 const COPIED_MS = 1500;
 const MOVE_ROWS = 10;
@@ -49,7 +50,9 @@ let seat: Color = "w";
 let mode: Mode = "online";
 let started = false;
 let playable = false;
-let offline = false;
+let link: LinkState = "open";
+let opponentAway = false;
+let watching = false;
 let paused = false;
 let flagged: Color | null = null;
 let clock: GameClock | null = null;
@@ -63,7 +66,7 @@ let moveCount = -1;
 let session = 0;
 let engineBusy = false;
 let engineFailed = false;
-let socket: WebSocket | null = null;
+let room: RoomConnection | null = null;
 let submit: (from: string, to: string, promotion?: string) => void = () => {};
 
 const clockView = createClockView(document.getElementById("clock") as unknown as SVGSVGElement, { onToggle: togglePause, onFlag });
@@ -95,34 +98,21 @@ const viewChoice = bindChoice(byId("view-choice"), "w", (value) => {
   render();
 });
 
-function newId(): string {
-  return crypto.randomUUID().replace(/-/g, "").slice(0, 12);
-}
-
-function playerId(): string {
-  try {
-    const saved = localStorage.getItem(PLAYER_ID_KEY);
-    if (saved) return saved;
-    const created = newId();
-    localStorage.setItem(PLAYER_ID_KEY, created);
-    return created;
-  } catch {
-    return newId();
-  }
-}
-
 /** The side shown at the bottom of the board: the player's own colour unless the view was flipped. */
 function viewSide(): Color {
   return viewFlipped ? (seat === "w" ? "b" : "w") : seat;
 }
 
 function statusKey(): StatusKey {
-  if (offline) return "offline";
+  if (link === "offline") return "offline";
+  if (link === "reconnecting") return "reconnecting";
   if (engineFailed) return "engineError";
+  if (watching) return "watching";
   if (!playable) return "waiting";
   if (flagged) return flagged === "w" ? "timeBlack" : "timeWhite";
   if (status === "checkmate") return game.turn() === "w" ? "mateBlack" : "mateWhite";
   if (status === "draw") return "draw";
+  if (opponentAway) return "opponentAway";
   if (paused) return "paused";
   if (status === "check") return "check";
   if (mode === "local") return game.turn() === "w" ? "whiteMove" : "blackMove";
@@ -187,7 +177,8 @@ function afterMove(): void {
 function canMove(square: Square): boolean {
   const piece = game.get(square);
   const side = mode === "local" ? game.turn() : seat;
-  return playable && !paused && flagged === null && !game.isGameOver() && game.turn() === side && !!piece && piece.color === side;
+  const connected = mode !== "online" || link === "open";
+  return playable && connected && !paused && flagged === null && !game.isGameOver() && game.turn() === side && !!piece && piece.color === side;
 }
 
 function isLegal(from: Square, to: Square): boolean {
@@ -254,7 +245,9 @@ function enterGame(next: Mode): void {
   last = null;
   engineBusy = false;
   engineFailed = false;
-  offline = false;
+  link = "open";
+  opponentAway = false;
+  watching = false;
   paused = false;
   flagged = null;
   drawShown = false;
@@ -263,18 +256,19 @@ function enterGame(next: Mode): void {
   clockView.attach(null);
   menuNoteEl.textContent = "";
   menuEl.hidden = true;
-  socket?.close();
-  socket = null;
+  room?.close();
+  room = null;
 }
 
-function onServerMessage(message: ServerMessage): void {
-  if (message.type !== "state") return;
+function onServerState(message: GameState): void {
   game = new Chess(message.fen);
   seat = message.seat ?? "w";
   playable = message.ready && message.seat !== null;
   status = message.status;
   played = message.history;
   last = message.last;
+  watching = message.ready && message.seat === null;
+  opponentAway = playable && !message.present[seat === "w" ? "b" : "w"];
   picked = null;
   noteMoves(played.length);
   render();
@@ -291,19 +285,16 @@ function beginOnline(roomId: string): void {
   playable = false;
   status = "playing";
   location.hash = roomId;
-  const scheme = location.protocol === "https:" ? "wss" : "ws";
-  const ws = new WebSocket(`${scheme}://${location.host}/ws/${roomId}`);
-  socket = ws;
-  ws.onopen = () => ws.send(JSON.stringify({ type: "join", playerId: playerId() }));
-  ws.onmessage = (event) => onServerMessage(JSON.parse(event.data as string) as ServerMessage);
-  ws.onclose = () => {
-    if (socket !== ws || playable) return;
-    offline = true;
-    render();
-    showMenu(t("offline"));
-  };
-  submit = (from, to, promotion) => ws.send(JSON.stringify({ type: "move", from, to, promotion }));
+  const connection = new RoomConnection(roomId, { onState: onServerState, onLink: onLinkChange });
+  room = connection;
+  submit = (from, to, promotion) => connection.sendMove(from, to, promotion);
   render();
+}
+
+function onLinkChange(state: LinkState): void {
+  link = state;
+  render();
+  if (state === "offline") showMenu(t("offline"));
 }
 
 async function computerReply(): Promise<void> {
@@ -397,7 +388,7 @@ function showMenu(note = ""): void {
 function setLanguage(lang: Lang): void {
   applyLanguage(lang);
   document.querySelectorAll<HTMLAnchorElement>("a[data-bug]").forEach((link) => {
-    link.href = `https://krinkerlabs.com/${lang}/contact/`;
+    link.href = `https://krinkerlabs.com/${lang}/contact/?topic=chess`;
   });
   langSelect.refresh();
   levelSelect.refresh();
@@ -416,7 +407,7 @@ for (const id of ["brand", "brand-top"]) {
 }
 movesEl.style.setProperty("--rows", String(MOVE_ROWS));
 langEl.addEventListener("change", () => isLang(langEl.value) && setLanguage(langEl.value));
-byId("play-online").addEventListener("click", () => beginOnline(newId()));
+byId("play-online").addEventListener("click", () => beginOnline(newRoomId()));
 byId("play-computer").addEventListener("click", () => void beginComputer());
 byId("play-local").addEventListener("click", beginLocal);
 continueEl.addEventListener("click", () => (menuEl.hidden = true));

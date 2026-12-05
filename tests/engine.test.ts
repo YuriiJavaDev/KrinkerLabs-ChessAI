@@ -113,7 +113,8 @@ describe("opening book", () => {
     expect(moveToUci(parseSan(board, "O-O-O"))).toBe("e1c1");
     expect(moveToUci(parseSan(board, "bxa8=Q"))).toBe("b7a8q");
     expect(moveToUci(parseSan(board, "Rh1h1"))).toBe("");
-    expect(parseSan(board, "Rd1")).toBe(0);
+    // No rook reaches d2 here (Rd1 would be legal: Ra1-d1, confirmed by chess.js).
+    expect(parseSan(board, "Rd2")).toBe(0);
   });
 
   it("knows the first moves of the Ruy Lopez", () => {

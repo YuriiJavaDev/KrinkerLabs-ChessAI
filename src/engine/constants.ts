@@ -40,6 +40,7 @@ export const squareName = (square: number): string => FILE_NAMES[square & 7] + S
 export const parseSquare = (name: string): number => (name.charCodeAt(1) - 49) * 16 + (name.charCodeAt(0) - 97);
 
 export function moveToUci(move: number): string {
+  if (move === 0) return ""; // 0 is "no move" (for example notation that matches no legal move)
   const flag = moveFlag(move);
   const promotion = flag >= FLAG_PROMO_N ? "nbrq"[flag - FLAG_PROMO_N] : "";
   return squareName(moveFrom(move)) + squareName(moveTo(move)) + promotion;

@@ -48,6 +48,9 @@ const EN = {
   helpClock: "Clock: either button pauses and resumes it. The running dial has a golden rim.",
   waiting: "Waiting for an opponent",
   offline: "Cannot reach the game server",
+  reconnecting: "Connection lost, reconnecting…",
+  opponentAway: "Your opponent has left the game",
+  watching: "Both seats are taken: you are watching",
   yourTurn: "Your move",
   opponentTurn: "Opponent's move",
   whiteMove: "White to move",
@@ -63,7 +66,7 @@ const EN = {
 };
 
 export type Key = keyof typeof EN;
-export type StatusKey = "waiting" | "offline" | "yourTurn" | "opponentTurn" | "whiteMove" | "blackMove" | "check" | "mateWhite" | "mateBlack" | "timeWhite" | "timeBlack" | "draw" | "paused" | "engineError";
+export type StatusKey = "waiting" | "offline" | "reconnecting" | "opponentAway" | "watching" | "yourTurn" | "opponentTurn" | "whiteMove" | "blackMove" | "check" | "mateWhite" | "mateBlack" | "timeWhite" | "timeBlack" | "draw" | "paused" | "engineError";
 
 const TEXT: Record<Lang, Record<Key, string>> = {
   en: EN,
@@ -115,6 +118,9 @@ const TEXT: Record<Lang, Record<Key, string>> = {
     helpClock: "Годинник: будь-яка кнопка ставить його на паузу й знімає з паузи. Циферблат, що йде, має золотий обідок.",
     waiting: "Очікуємо суперника",
     offline: "Немає з'єднання з ігровим сервером",
+    reconnecting: "Зв'язок втрачено, підключаємося знову…",
+    opponentAway: "Суперник вийшов з гри",
+    watching: "Обидва місця зайняті: ви глядач",
     yourTurn: "Ваш хід",
     opponentTurn: "Хід суперника",
     whiteMove: "Хід білих",
@@ -176,6 +182,9 @@ const TEXT: Record<Lang, Record<Key, string>> = {
     helpClock: "שעון: כל כפתור משהה ומחדש אותו. לשעון הפועל יש מסגרת זהובה.",
     waiting: "ממתין ליריב",
     offline: "אי אפשר להתחבר לשרת המשחק",
+    reconnecting: "החיבור נותק, מתחברים מחדש…",
+    opponentAway: "היריב יצא מהמשחק",
+    watching: "שני המקומות תפוסים: אתם צופים",
     yourTurn: "התור שלך",
     opponentTurn: "תור היריב",
     whiteMove: "תור הלבן",
@@ -237,6 +246,9 @@ const TEXT: Record<Lang, Record<Key, string>> = {
     helpClock: "Часы: любая кнопка ставит их на паузу и снимает с паузы. У идущего циферблата золотой ободок.",
     waiting: "Ждём соперника",
     offline: "Нет связи с игровым сервером",
+    reconnecting: "Связь потеряна, подключаемся снова…",
+    opponentAway: "Соперник вышел из игры",
+    watching: "Оба места заняты: вы зритель",
     yourTurn: "Ваш ход",
     opponentTurn: "Ход соперника",
     whiteMove: "Ход белых",
