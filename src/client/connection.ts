@@ -56,7 +56,7 @@ export class RoomConnection {
 
   private connect(): void {
     this.handlers.onLink(this.everOpen ? "reconnecting" : "connecting");
-    const ws = new WebSocket(socketUrl(this.roomId, location));
+    const ws = new WebSocket(socketUrl(this.roomId, location.href));
     this.socket = ws;
     ws.onopen = () => {
       this.attempt = 0;
