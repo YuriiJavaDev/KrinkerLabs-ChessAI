@@ -24,9 +24,18 @@ export function kingSquare(game: Chess, color: Color): Square | null {
   return null;
 }
 
-/** The game record (PGN) rebuilt from the list of moves. */
-export function pgnOf(moves: string[]): string {
+export type GameResult = "1-0" | "0-1" | "*";
+
+/** The PGN result of a game won without mate (resignation or time): 1-0 when White wins, 0-1 when Black wins, * when nobody has. */
+export function resultOf(winner: Color | null): GameResult {
+  if (winner === "w") return "1-0";
+  return winner === "b" ? "0-1" : "*";
+}
+
+/** The game record (PGN) rebuilt from the list of moves. A game won off the board carries its result in the Result tag and at the end of the moves. */
+export function pgnOf(moves: string[], result: GameResult = "*"): string {
   const game = new Chess();
   for (const san of moves) game.move(san);
+  if (result !== "*") game.setHeader("Result", result);
   return game.pgn();
 }

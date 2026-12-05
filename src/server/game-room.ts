@@ -3,6 +3,7 @@ import type { Color, ErrorCode, GameState, ServerMessage } from "../shared/proto
 import { statusOf } from "../shared/status";
 import { parseClientMessage } from "./message";
 import { MessageRate } from "./rate";
+import { resignationOf } from "./resign";
 import { claimSeat, type SeatHashes } from "./seats";
 
 /** What is kept for a game: the moves and, per colour, only the hash of the seat key. No names, addresses or other data of the players. */
@@ -10,6 +11,8 @@ interface SavedGame {
   v: 2;
   pgn: string;
   seats: SeatHashes;
+  /** Absent in records saved before resigning existed. */
+  resigned?: Color | null;
 }
 
 interface SocketTag {
@@ -29,6 +32,7 @@ const CLOSE_POLICY = 1008;
 export class GameRoom {
   private game = new Chess();
   private seats: SeatHashes = { w: null, b: null };
+  private resigned: Color | null = null;
   private readonly rates = new Map<WebSocket, MessageRate>();
 
   constructor(private readonly ctx: DurableObjectState) {
@@ -37,7 +41,10 @@ export class GameRoom {
       if (!saved) return;
       if (saved.pgn) this.game.loadPgn(saved.pgn);
       // Records from before the seat keys kept the browsers' own ids; those seats start free again.
-      if ("v" in saved && saved.v === 2) this.seats = saved.seats;
+      if ("v" in saved && saved.v === 2) {
+        this.seats = saved.seats;
+        this.resigned = saved.resigned ?? null;
+      }
     });
   }
 
@@ -57,6 +64,7 @@ export class GameRoom {
     const message = parseClientMessage(raw);
     if (!message) return this.sendError(ws, "bad_message");
     if (message.type === "join") await this.join(ws, message.key);
+    else if (message.type === "resign") await this.resign(ws);
     else await this.move(ws, message);
   }
 
@@ -89,6 +97,7 @@ export class GameRoom {
 
   private async move(ws: WebSocket, request: { from: string; to: string; promotion?: string }): Promise<void> {
     const seat = this.seatOfSocket(ws);
+    if (this.resigned) return this.sendError(ws, "game_over");
     if (!seat || seat !== this.game.turn() || !this.isReady()) return this.sendError(ws, "not_your_turn");
     try {
       this.game.move({ from: request.from, to: request.to, promotion: request.promotion });
@@ -103,6 +112,14 @@ export class GameRoom {
   private leave(ws: WebSocket): void {
     this.rates.delete(ws);
     this.broadcast(ws);
+  }
+
+  private async resign(ws: WebSocket): Promise<void> {
+    const outcome = resignationOf({ seat: this.seatOfSocket(ws), ready: this.isReady(), over: this.game.isGameOver(), resigned: this.resigned });
+    if (outcome !== "w" && outcome !== "b") return this.sendError(ws, outcome);
+    this.resigned = outcome;
+    await this.save();
+    this.broadcast();
   }
 
   private rateOf(ws: WebSocket): MessageRate {
@@ -124,7 +141,7 @@ export class GameRoom {
   }
 
   private async save(): Promise<void> {
-    await this.ctx.storage.put(SAVE_KEY, { v: 2, pgn: this.game.pgn(), seats: this.seats } satisfies SavedGame);
+    await this.ctx.storage.put(SAVE_KEY, { v: 2, pgn: this.game.pgn(), seats: this.seats, resigned: this.resigned } satisfies SavedGame);
     await this.ctx.storage.setAlarm(Date.now() + ROOM_TTL_MS);
   }
 
@@ -148,6 +165,7 @@ export class GameRoom {
       ready: this.isReady(),
       status: statusOf(this.game),
       last: this.lastMove(),
+      resigned: this.resigned,
       present: this.present(sockets),
     };
     for (const ws of sockets) {
