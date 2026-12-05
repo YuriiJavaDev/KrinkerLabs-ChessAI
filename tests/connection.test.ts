@@ -1,21 +1,28 @@
 import { describe, expect, it } from "vitest";
 import { retryDelay } from "../src/client/connection";
-import { GAME_SERVER_HOST, newRoomId, socketUrl } from "../src/client/server";
+import { newRoomId, socketUrl } from "../src/client/server";
+import { roomIdOf } from "../src/server/room-path";
 
 describe("game server address", () => {
-  it("uses the game worker from a copy of the game on krinkerlabs.com", () => {
-    const place = { protocol: "https:", host: "krinkerlabs.com", hostname: "krinkerlabs.com" };
-    expect(socketUrl("room123", place)).toBe(`wss://${GAME_SERVER_HOST}/ws/room123`);
+  it("on the site the socket is next to the page, answered by the site's worker", () => {
+    expect(socketUrl("room1234", "https://krinkerlabs.com/play/chess/#room1234")).toBe("wss://krinkerlabs.com/play/chess/ws/room1234");
+    expect(socketUrl("room1234", "https://krinkerlabs.com/play/chess/index.html?x=1")).toBe("wss://krinkerlabs.com/play/chess/ws/room1234");
   });
 
-  it("uses the page's own host when the worker serves the page or it runs locally", () => {
-    expect(socketUrl("room123", { protocol: "https:", host: GAME_SERVER_HOST, hostname: GAME_SERVER_HOST })).toBe(`wss://${GAME_SERVER_HOST}/ws/room123`);
-    expect(socketUrl("room123", { protocol: "http:", host: "localhost:8787", hostname: "localhost" })).toBe("ws://localhost:8787/ws/room123");
+  it("from the game's own worker or a local run the socket is at /ws/", () => {
+    expect(socketUrl("room1234", "http://localhost:8787/")).toBe("ws://localhost:8787/ws/room1234");
+  });
+
+  it("both servers find the game id at the end of the address", () => {
+    expect(roomIdOf("/play/chess/ws/room1234")).toBe("room1234");
+    expect(roomIdOf("/ws/room1234")).toBe("room1234");
+    expect(roomIdOf("/ws/a b")).toBeNull();
+    expect(roomIdOf("/play/chess/")).toBeNull();
   });
 
   it("makes invitation ids the server accepts, different each time", () => {
     const ids = Array.from({ length: 50 }, newRoomId);
-    expect(ids.every((id) => /^[A-Za-z0-9_-]{16}$/.test(id))).toBe(true);
+    expect(ids.every((id) => roomIdOf(`/ws/${id}`) === id)).toBe(true);
     expect(new Set(ids).size).toBe(50);
   });
 });
