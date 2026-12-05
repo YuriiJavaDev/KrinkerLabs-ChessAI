@@ -13,3 +13,7 @@ class_name = "GameRoom"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["GameRoom"]
+
+# Pages that may open a game socket besides the worker's own: the site and the preview on GitHub Pages.
+[vars]
+ALLOWED_ORIGINS = "https://krinkerlabs.com,https://yuriijavadev.github.io"

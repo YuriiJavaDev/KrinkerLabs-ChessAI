@@ -31,4 +31,8 @@ An extra opening book can be built from games (for example the open Lichess data
 
 ## Deploy
 
-`npm run deploy` publishes to Cloudflare (`wrangler.toml`). Every change goes through its own branch and a pull request.
+`npm run deploy` publishes to Cloudflare (`wrangler.toml`), at `https://krinkerlabs-chess.java69ed.workers.dev`. Every change goes through its own branch and a pull request.
+
+The site carries a copy of the page in `krinkerlabs.com/play/chess/` (`node tools/import-game.mjs chess <this repository>` in the site repository, after `npm run build` here). That copy talks to this worker for online games (`src/client/server.ts`). Only pages from the sites in `ALLOWED_ORIGINS` (`wrangler.toml`) and the worker's own pages may open a game socket.
+
+Safety of online games (seat keys, message checks, limits, clean-up of old games): see the specification, section «Сайт, онлайн и безопасность».

@@ -2,8 +2,9 @@ import type { GameStatus } from "./status";
 
 export type Color = "w" | "b";
 
+/** `key` is the secret the server gave this browser for its seat in this game; without it the server hands out a free seat or lets the visitor watch. */
 export type ClientMessage =
-  | { type: "join"; playerId: string }
+  | { type: "join"; key?: string }
   | { type: "move"; from: string; to: string; promotion?: string };
 
 export interface GameState {
@@ -15,6 +16,16 @@ export interface GameState {
   ready: boolean;
   status: GameStatus;
   last: { from: string; to: string } | null;
+  /** Which players have the game open right now. */
+  present: Record<Color, boolean>;
 }
 
-export type ServerMessage = GameState | { type: "error"; code: "bad_message" | "not_your_turn" | "illegal_move" };
+/** Sent once to the browser that has just taken a seat: it keeps the key and shows it when it comes back. */
+export interface SeatKey {
+  type: "seat";
+  key: string;
+}
+
+export type ErrorCode = "bad_message" | "not_your_turn" | "illegal_move" | "too_fast" | "room_full";
+
+export type ServerMessage = GameState | SeatKey | { type: "error"; code: ErrorCode };
