@@ -70,13 +70,14 @@ a { color: var(--brand-400); text-underline-offset: 0.2em; }
 .tools .select-list { inset-inline: auto 0; min-width: 11rem; }
 
 /* Page layout: moves and clock on the left, the board in the middle, controls on the right */
-.stage { position: relative; z-index: 1; flex: 1; display: grid; grid-template-columns: minmax(11rem, 1fr) auto minmax(11rem, 1fr); gap: 8.5rem; align-items: center; justify-items: center; padding: 2.6rem 1.5rem 0.5rem; }
+.stage { position: relative; z-index: 1; flex: 1; display: grid; grid-template-columns: minmax(11rem, 1fr) auto minmax(11rem, 1fr); gap: clamp(1.5rem, 9vw - 3rem, 8.5rem); align-items: center; justify-items: center; padding: 2.6rem 1.5rem 0.5rem; }
 .center { display: grid; justify-items: center; gap: 0.9rem; }
 .side { display: grid; gap: 1rem; width: 100%; max-width: 21rem; align-self: stretch; }
 .side-left { justify-self: end; grid-template-rows: 1fr 1fr; }
 .side-left > :first-child { align-self: end; }
 .side-left > :last-child { align-self: start; }
-.side-right { justify-self: start; align-content: center; }
+/* The right column starts under the language and menu buttons, so the players are at the top right, under them. */
+.side-right { justify-self: start; align-content: start; padding-top: 4.4rem; }
 .panel { margin: 0; min-height: 2.6rem; padding: 0.6rem 1.6rem; border-radius: 0.8rem; background: linear-gradient(90deg, transparent, var(--surface) 15%, var(--surface) 85%, transparent); text-align: center; }
 .panel-box { padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); backdrop-filter: blur(8px); }
 .panel-box h2 { margin: 0 0 0.5rem; color: var(--brand-300); font-size: 0.95rem; font-weight: 700; }
@@ -86,6 +87,22 @@ a { color: var(--brand-400); text-underline-offset: 0.2em; }
 .moves-list li.current { color: #fff; }
 .help-box p { margin: 0.5rem 0 0; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
 .help-box .keys { line-height: 2; }
+.help-box .help-sub { margin: 0.9rem 0 0; }
+.menu-hint { margin: -0.3rem auto 0.4rem; max-width: 22rem; color: var(--muted); font-size: 0.85rem; line-height: 1.4; text-align: center; }
+
+/* Players: a round avatar (the first letter on a colour of its own), the name, the colour, and online a dot that is green while the player is in the game. */
+.players { display: grid; gap: 0.55rem; margin: 0; padding: 0; list-style: none; }
+.player { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr) auto; align-items: center; gap: 0.65rem; }
+.avatar { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; font-weight: 800; font-size: 1.1rem; color: #fff;
+  background: linear-gradient(135deg, hsl(var(--hue, 270) 70% 58%), hsl(var(--hue, 270) 65% 38%)); box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.12); }
+.player.mine .avatar { box-shadow: 0 0 0 2px #ffb347; }
+.player-text { display: grid; min-width: 0; }
+.player-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.player-input { width: 100%; min-width: 0; padding: 0.2rem 0.45rem; border: 1px solid var(--line); border-radius: 8px; background: rgba(0, 0, 0, 0.25); color: inherit; font: 700 0.95rem var(--font-sans); }
+.player-input:focus { outline: 2px solid #ffb347; outline-offset: 1px; }
+.player-sub { color: var(--muted); font-size: 0.8rem; }
+.presence { width: 0.7rem; height: 0.7rem; border-radius: 50%; background: #6b6280; }
+.presence.here { background: #3ddc84; box-shadow: 0 0 8px #3ddc84; }
 kbd { display: inline-block; min-width: 1.7rem; margin: 0.1rem; padding: 0.1rem 0.45rem; border: 1px solid rgba(255, 255, 255, 0.3); border-bottom-width: 3px; border-radius: 6px; background: rgba(255, 255, 255, 0.08); font: 600 0.8rem ui-monospace, monospace; text-align: center; }
 .clock-svg { display: block; width: 100%; height: auto; }
 .clock-rim.active { stroke: #ffb84a; }
@@ -96,10 +113,13 @@ kbd { display: inline-block; min-width: 1.7rem; margin: 0.1rem; padding: 0.1rem 
 .site-note p { margin: 0 auto; max-width: 60rem; }
 @media (max-width: 1100px) {
   .stage { grid-template-columns: minmax(0, 1fr); padding-bottom: 2rem; }
-  .side { max-width: min(92vw, 34rem); justify-self: center; align-self: auto; }
-  .side-left { order: 1; grid-template-rows: auto; }
-  .side-right { order: 2; }
-  .side-left > :first-child, .side-left > :last-child { align-self: auto; }
+  /* On a narrow screen the panels follow the board one by one: the players first, then the moves, the clock and the help. */
+  .side { display: contents; }
+  .side > .panel-box { width: min(92vw, 34rem); justify-self: center; align-self: auto; }
+  .players-box { order: 1; }
+  .side-left > :first-child { order: 2; }
+  #clock-box { order: 3; }
+  .help-box { order: 4; }
 }
 
 /* The table: a tilted slab seen in perspective. The board never mirrors in right-to-left languages. */

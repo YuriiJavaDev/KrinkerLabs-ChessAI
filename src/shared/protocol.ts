@@ -2,11 +2,23 @@ import type { GameStatus } from "./status";
 
 export type Color = "w" | "b";
 
-/** `key` is the secret the server gave this browser for its seat in this game; without it the server hands out a free seat or lets the visitor watch. */
+/**
+ * `key` is the secret the server gave this browser for its seat in this game; without it the server hands out a free seat or lets the visitor watch.
+ * `time` (seconds per player, 0 without a clock) is taken from whoever opens a new game; `name` is the name the player shows to the opponent.
+ * `flag` asks the server to check whether the running side's time is gone.
+ */
 export type ClientMessage =
-  | { type: "join"; key?: string }
+  | { type: "join"; key?: string; time?: number; name?: string }
   | { type: "move"; from: string; to: string; promotion?: string }
-  | { type: "resign" };
+  | { type: "resign" }
+  | { type: "name"; name: string | null }
+  | { type: "flag" };
+
+/** Each side's time left in milliseconds when the message was sent, and whose countdown is running. */
+export interface ClockState {
+  left: Record<Color, number>;
+  running: Color | null;
+}
 
 export interface GameState {
   type: "state";
@@ -19,6 +31,12 @@ export interface GameState {
   last: { from: string; to: string } | null;
   /** The colour that resigned, or null. A resigned game is over even though the position is not. */
   resigned: Color | null;
+  /** The colour whose time ran out, or null. */
+  flagged: Color | null;
+  /** The game's clock, or null for a game without one. */
+  clock: ClockState | null;
+  /** The names the players chose, or null for an unnamed player. */
+  names: Record<Color, string | null>;
   /** Which players have the game open right now. */
   present: Record<Color, boolean>;
 }

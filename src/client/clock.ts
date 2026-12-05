@@ -39,6 +39,13 @@ export class GameClock {
     return Math.max(0, this.left[side] - spent);
   }
 
+  /** Takes over the time of an online game as the server sent it: the server keeps the real clock, the page only counts down between its messages. */
+  set(left: Record<Color, number>, running: Color | null, now: number): void {
+    this.left = { ...left };
+    this.running = running;
+    this.since = now;
+  }
+
   /** The side whose time has run out, if any. */
   flagged(now: number): Color | null {
     return SIDES.find((side) => this.remaining(side, now) === 0) ?? null;

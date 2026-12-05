@@ -55,6 +55,10 @@
         </div>
       </div>
       <aside class="side side-right">
+        <section id="players-box" class="panel-box players-box" hidden>
+          <h2 data-i18n="playersTitle"></h2>
+          <ul id="players" class="players"></ul>
+        </section>
         <section class="panel-box help-box">
           <h2 data-i18n="helpTitle"></h2>
           <p data-i18n="helpMouse"></p>
@@ -62,6 +66,8 @@
           <p data-i18n="helpKeys"></p>
           <p data-i18n="helpMarks"></p>
           <p data-i18n="helpClock"></p>
+          <h2 class="help-sub" data-i18n="helpOnlineTitle"></h2>
+          <p data-i18n="helpOnline"></p>
         </section>
       </aside>
     </main>
@@ -88,6 +94,7 @@
         <h2 id="brand" class="mark"></h2>
         <p id="menu-note" class="menu-note" role="status"></p>
         <button id="play-online" class="go" type="button" data-i18n="playOnline"></button>
+        <p class="menu-hint" data-i18n="onlineHint"></p>
         <button id="play-computer" class="alt" type="button" data-i18n="vsComputer"></button>
         <button id="play-local" class="alt" type="button" data-i18n="playLocal"></button>
         <div class="opts">

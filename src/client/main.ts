@@ -15,6 +15,9 @@ import { applyLanguage, initialLanguage, isLang, t, type Key, type Lang, type St
 import { startLens } from "./lens";
 import { askPromotion } from "./promotion";
 import { browserInviteTools, sendInvite } from "./invite";
+import { keepName, storedName } from "./player-name";
+import { playerRows } from "./players";
+import { createPlayersView } from "./players-view";
 import { enhanceSelect } from "./select";
 import { newRoomId } from "./server";
 import { playMove, toggleSound } from "./sound";
@@ -49,6 +52,7 @@ const undoEl = byId("undo");
 const copyLinkEl = byId("copy-link");
 const copyPgnEl = byId("copy-pgn");
 const resignEl = byId<HTMLButtonElement>("resign");
+const playersBoxEl = byId("players-box");
 
 let game = new Chess();
 let seat: Color = "w";
@@ -74,10 +78,15 @@ let session = 0;
 let engineBusy = false;
 let engineFailed = false;
 let room: RoomConnection | null = null;
+let roomId = "";
+let names: Record<Color, string | null> = { w: null, b: null };
+let present: Record<Color, boolean> = { w: false, b: false };
+let myName = storedName();
 let submit: (from: string, to: string, promotion?: string) => void = () => {};
 
 const clockView = createClockView(document.getElementById("clock") as unknown as SVGSVGElement, { onToggle: togglePause, onFlag });
 const resignButton = new ConfirmButton(resignEl, () => ({ normal: t("resign"), confirm: t("resignConfirm") }), resign);
+const playersView = createPlayersView(byId("players"), rename);
 const langSelect = enhanceSelect(langEl);
 const levelSelect = enhanceSelect(levelEl);
 
@@ -167,6 +176,29 @@ function render(): void {
   copyPgnEl.hidden = played.length === 0;
   undoEl.hidden = mode !== "computer";
   resignEl.hidden = !started || !playable || finished();
+  renderPlayers(side);
+}
+
+function renderPlayers(bottom: Color): void {
+  playersBoxEl.hidden = !started;
+  if (!started) return;
+  const level = levelEl.selectedOptions[0]?.textContent ?? "";
+  const labels = { you: t("you"), opponent: t("opponent"), computer: `${t("computer")} · ${level}`, white: t("sideWhite"), black: t("sideBlack") };
+  const rows = playerRows({ mode, seat, bottom, names, present, myName, labels });
+  playersView.update(rows, {
+    sideName: (side) => (side === "w" ? t("sideWhite") : t("sideBlack")),
+    you: t("you"),
+    online: t("playerHere"),
+    away: t("playerAway"),
+    namePlaceholder: t("yourName"),
+  });
+}
+
+/** The player typed a name: it is kept in this browser and shown to the opponent. */
+function rename(value: string): void {
+  myName = keepName(value);
+  room?.sendName(myName);
+  render();
 }
 
 /** The game is over: mate or draw on the board, a fallen flag or a resignation. */
@@ -254,13 +286,15 @@ function setupClock(): void {
 }
 
 function onFlag(side: Color): void {
+  // Online the server keeps the real clock: the page only asks it to check, and the result comes back with the state.
+  if (mode === "online") return room?.sendFlag();
   flagged = side;
   clock?.stop(performance.now());
   render();
 }
 
 function togglePause(): void {
-  if (!clock || !playable || finished()) return;
+  if (!clock || !playable || finished() || mode === "online") return;
   const now = performance.now();
   paused = !paused;
   if (paused) {
@@ -297,6 +331,9 @@ function enterGame(next: Mode): void {
   menuEl.hidden = true;
   room?.close();
   room = null;
+  roomId = "";
+  names = { w: null, b: null };
+  present = { w: false, b: false };
 }
 
 function onServerState(message: GameState): void {
@@ -307,6 +344,10 @@ function onServerState(message: GameState): void {
   played = message.history;
   last = message.last;
   resigned = message.resigned;
+  flagged = message.flagged;
+  names = message.names;
+  present = message.present;
+  syncClock(message);
   watching = message.ready && message.seat === null;
   opponentAway = playable && !message.present[seat === "w" ? "b" : "w"];
   picked = null;
@@ -318,14 +359,33 @@ function onServerState(message: GameState): void {
   }
 }
 
-function beginOnline(roomId: string): void {
+/** Shows the time of an online game as the server sent it; the clock box appears only for a game with a clock. */
+function syncClock(message: GameState): void {
+  if (!message.clock) {
+    if (clock) clockView.attach(null);
+    clock = null;
+    return;
+  }
+  if (!clock) {
+    clock = new GameClock(0);
+    clockView.attach(clock);
+  }
+  clock.set(message.clock.left, message.clock.running, performance.now());
+}
+
+function beginOnline(id: string): void {
   enterGame("online");
+  roomId = id;
   game = new Chess();
   seat = "w";
   playable = false;
   status = "playing";
-  location.hash = roomId;
-  const connection = new RoomConnection(roomId, { onState: onServerState, onLink: onLinkChange });
+  location.hash = id;
+  const connection = new RoomConnection(id, {
+    onState: onServerState,
+    onLink: onLinkChange,
+    joinDetails: () => ({ time: Number(clockChoice.value()), name: myName }),
+  });
   room = connection;
   submit = (from, to, promotion) => connection.sendMove(from, to, promotion);
   render();
@@ -487,5 +547,11 @@ const lang = initialLanguage();
 langEl.value = lang;
 setLanguage(lang);
 startLens(byId<HTMLCanvasElement>("lens-canvas"));
-const invitedRoom = location.hash.slice(1);
-if (invitedRoom) beginOnline(invitedRoom);
+/** An invitation link pasted into a tab where the game is already open changes only the part after #: open that game. */
+function openInvitedGame(): void {
+  const invited = location.hash.slice(1);
+  if (invited && invited !== roomId) beginOnline(invited);
+}
+
+addEventListener("hashchange", openInvitedGame);
+openInvitedGame();
