@@ -59,6 +59,10 @@ const EN = {
   mateWhite: "Checkmate, White wins",
   mateBlack: "Checkmate, Black wins",
   timeWhite: "White wins on time",
+  resign: "Resign",
+  resignConfirm: "Sure? Press again",
+  resignWhite: "White resigned. Black wins",
+  resignBlack: "Black resigned. White wins",
   timeBlack: "Black wins on time",
   draw: "Draw",
   paused: "Paused",
@@ -66,7 +70,7 @@ const EN = {
 };
 
 export type Key = keyof typeof EN;
-export type StatusKey = "waiting" | "offline" | "reconnecting" | "opponentAway" | "watching" | "yourTurn" | "opponentTurn" | "whiteMove" | "blackMove" | "check" | "mateWhite" | "mateBlack" | "timeWhite" | "timeBlack" | "draw" | "paused" | "engineError";
+export type StatusKey = "waiting" | "offline" | "reconnecting" | "opponentAway" | "watching" | "yourTurn" | "opponentTurn" | "whiteMove" | "blackMove" | "check" | "mateWhite" | "mateBlack" | "timeWhite" | "timeBlack" | "resignWhite" | "resignBlack" | "draw" | "paused" | "engineError";
 
 const TEXT: Record<Lang, Record<Key, string>> = {
   en: EN,
@@ -129,6 +133,10 @@ const TEXT: Record<Lang, Record<Key, string>> = {
     mateWhite: "Мат, перемогли білі",
     mateBlack: "Мат, перемогли чорні",
     timeWhite: "Білі перемогли за часом",
+    resign: "Здатися",
+    resignConfirm: "Точно? Натисніть ще раз",
+    resignWhite: "Білі здалися. Перемогли чорні",
+    resignBlack: "Чорні здалися. Перемогли білі",
     timeBlack: "Чорні перемогли за часом",
     draw: "Нічия",
     paused: "Пауза",
@@ -193,6 +201,10 @@ const TEXT: Record<Lang, Record<Key, string>> = {
     mateWhite: "מט, הלבן מנצח",
     mateBlack: "מט, השחור מנצח",
     timeWhite: "הלבן מנצח בזמן",
+    resign: "כניעה",
+    resignConfirm: "בטוח? לחצו שוב",
+    resignWhite: "הלבן נכנע. השחור מנצח",
+    resignBlack: "השחור נכנע. הלבן מנצח",
     timeBlack: "השחור מנצח בזמן",
     draw: "תיקו",
     paused: "מושהה",
@@ -257,6 +269,10 @@ const TEXT: Record<Lang, Record<Key, string>> = {
     mateWhite: "Мат, победили белые",
     mateBlack: "Мат, победили чёрные",
     timeWhite: "Белые победили по времени",
+    resign: "Сдаться",
+    resignConfirm: "Точно? Нажмите ещё раз",
+    resignWhite: "Белые сдались. Победили чёрные",
+    resignBlack: "Чёрные сдались. Победили белые",
     timeBlack: "Чёрные победили по времени",
     draw: "Ничья",
     paused: "Пауза",

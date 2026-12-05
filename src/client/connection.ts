@@ -42,6 +42,10 @@ export class RoomConnection {
     if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify({ type: "move", from, to, promotion }));
   }
 
+  sendResign(): void {
+    if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify({ type: "resign" }));
+  }
+
   close(): void {
     this.closed = true;
     clearTimeout(this.retryTimer);

@@ -6,6 +6,7 @@ import { brandMark } from "./brand";
 import { bindChoice } from "./choice";
 import { GameClock } from "./clock";
 import { createClockView } from "./clock-view";
+import { ConfirmButton } from "./confirm-button";
 import { RoomConnection, type LinkState } from "./connection";
 import { showDraw } from "./draw";
 import { enableDrag } from "./drag";
@@ -16,7 +17,7 @@ import { askPromotion } from "./promotion";
 import { enhanceSelect } from "./select";
 import { newRoomId } from "./server";
 import { playMove, toggleSound } from "./sound";
-import { kingSquare, pgnOf, scoreRows } from "./view";
+import { kingSquare, pgnOf, resultOf, scoreRows } from "./view";
 
 const LEVEL_NAMES: readonly string[] = ["easy", "medium", "strong", "max"];
 const THEME_KEY = "krinkerlabs.chess.theme";
@@ -44,6 +45,7 @@ const continueEl = byId("continue");
 const undoEl = byId("undo");
 const copyLinkEl = byId("copy-link");
 const copyPgnEl = byId("copy-pgn");
+const resignEl = byId<HTMLButtonElement>("resign");
 
 let game = new Chess();
 let seat: Color = "w";
@@ -55,6 +57,8 @@ let opponentAway = false;
 let watching = false;
 let paused = false;
 let flagged: Color | null = null;
+/** The colour that resigned in this game, or null. */
+let resigned: Color | null = null;
 let clock: GameClock | null = null;
 let drawShown = false;
 let viewFlipped = false;
@@ -70,6 +74,7 @@ let room: RoomConnection | null = null;
 let submit: (from: string, to: string, promotion?: string) => void = () => {};
 
 const clockView = createClockView(document.getElementById("clock") as unknown as SVGSVGElement, { onToggle: togglePause, onFlag });
+const resignButton = new ConfirmButton(resignEl, () => ({ normal: t("resign"), confirm: t("resignConfirm") }), resign);
 const langSelect = enhanceSelect(langEl);
 const levelSelect = enhanceSelect(levelEl);
 
@@ -110,6 +115,7 @@ function statusKey(): StatusKey {
   if (watching) return "watching";
   if (!playable) return "waiting";
   if (flagged) return flagged === "w" ? "timeBlack" : "timeWhite";
+  if (resigned) return resigned === "w" ? "resignWhite" : "resignBlack";
   if (status === "checkmate") return game.turn() === "w" ? "mateBlack" : "mateWhite";
   if (status === "draw") return "draw";
   if (opponentAway) return "opponentAway";
@@ -155,6 +161,32 @@ function render(): void {
   clockBoxEl.hidden = clock === null;
   copyLinkEl.hidden = mode !== "online";
   undoEl.hidden = mode !== "computer";
+  resignEl.hidden = !started || !playable || finished();
+}
+
+/** The game is over: mate or draw on the board, a fallen flag or a resignation. */
+function finished(): boolean {
+  return flagged !== null || resigned !== null || game.isGameOver();
+}
+
+/** The colour that has won off the board, for the PGN result. Mate and draw are read from the moves themselves. */
+function winnerOffBoard(): Color | null {
+  const loser = flagged ?? resigned;
+  if (!loser) return null;
+  return loser === "w" ? "b" : "w";
+}
+
+/** Two on one device: the side to move resigns. Online the server records it and tells both players. */
+function resign(): void {
+  if (!playable || finished()) return;
+  if (mode === "online") {
+    room?.sendResign();
+    return;
+  }
+  resigned = mode === "local" ? game.turn() : seat;
+  picked = null;
+  clock?.stop(performance.now());
+  render();
 }
 
 function noteMoves(count: number): void {
@@ -178,7 +210,7 @@ function canMove(square: Square): boolean {
   const piece = game.get(square);
   const side = mode === "local" ? game.turn() : seat;
   const connected = mode !== "online" || link === "open";
-  return playable && connected && !paused && flagged === null && !game.isGameOver() && game.turn() === side && !!piece && piece.color === side;
+  return playable && connected && !paused && !finished() && game.turn() === side && !!piece && piece.color === side;
 }
 
 function isLegal(from: Square, to: Square): boolean {
@@ -223,7 +255,7 @@ function onFlag(side: Color): void {
 }
 
 function togglePause(): void {
-  if (!clock || flagged || !playable || game.isGameOver()) return;
+  if (!clock || !playable || finished()) return;
   const now = performance.now();
   paused = !paused;
   if (paused) {
@@ -250,6 +282,8 @@ function enterGame(next: Mode): void {
   watching = false;
   paused = false;
   flagged = null;
+  resigned = null;
+  resignButton.reset();
   drawShown = false;
   viewFlipped = false;
   clock = null;
@@ -267,6 +301,7 @@ function onServerState(message: GameState): void {
   status = message.status;
   played = message.history;
   last = message.last;
+  resigned = message.resigned;
   watching = message.ready && message.seat === null;
   opponentAway = playable && !message.present[seat === "w" ? "b" : "w"];
   picked = null;
@@ -298,7 +333,7 @@ function onLinkChange(state: LinkState): void {
 }
 
 async function computerReply(): Promise<void> {
-  if (mode !== "computer" || game.isGameOver() || game.turn() === seat || engineBusy || paused || flagged) return;
+  if (mode !== "computer" || finished() || game.turn() === seat || engineBusy || paused) return;
   const mine = session;
   engineBusy = true;
   try {
@@ -364,7 +399,7 @@ function beginLocal(): void {
 /** Takes back the player's last move together with the computer's answer to it. */
 function undoMove(): void {
   const floor = seat === "b" ? 1 : 0;
-  if (mode !== "computer" || engineBusy || flagged || game.history().length <= floor) return;
+  if (mode !== "computer" || engineBusy || flagged || resigned || game.history().length <= floor) return;
   do {
     game.undo();
   } while (game.turn() !== seat && game.history().length > floor);
@@ -387,6 +422,7 @@ function showMenu(note = ""): void {
 
 function setLanguage(lang: Lang): void {
   applyLanguage(lang);
+  resignButton.reset();
   document.querySelectorAll<HTMLAnchorElement>("a[data-bug]").forEach((link) => {
     link.href = `https://krinkerlabs.com/${lang}/contact/?topic=chess`;
   });
@@ -418,7 +454,7 @@ byId("b-sound").addEventListener("click", (event) => {
 });
 undoEl.addEventListener("click", undoMove);
 copyLinkEl.addEventListener("click", () => copyText(copyLinkEl, location.href, "copyLink"));
-copyPgnEl.addEventListener("click", () => copyText(copyPgnEl, pgnOf(played), "copyPgn"));
+copyPgnEl.addEventListener("click", () => copyText(copyPgnEl, pgnOf(played, resultOf(winnerOffBoard())), "copyPgn"));
 boardEl.addEventListener("keydown", (event) => {
   if (event.key !== "Escape" || !picked) return;
   picked = null;

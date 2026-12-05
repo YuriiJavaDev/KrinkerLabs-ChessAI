@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MAX_MESSAGE_LENGTH, parseClientMessage } from "../src/server/message";
 import { isAllowedOrigin } from "../src/server/origin";
 import { MessageRate } from "../src/server/rate";
+import { resignationOf } from "../src/server/resign";
 import { claimSeat, hashKey, type SeatHashes } from "../src/server/seats";
 
 const KEY = "ab".repeat(32);
@@ -22,10 +23,14 @@ describe("messages from a browser", () => {
     expect(parseClientMessage(JSON.stringify({ type: "move", from: "b7", to: "b8", promotion: "q" }))).toEqual({ type: "move", from: "b7", to: "b8", promotion: "q" });
   });
 
+  it("accepts a resignation and keeps nothing else from it", () => {
+    expect(parseClientMessage(JSON.stringify({ type: "resign", seat: "b" }))).toEqual({ type: "resign" });
+  });
+
   it("refuses squares off the board, a king as promotion piece, unknown types and broken JSON", () => {
     expect(parseClientMessage(JSON.stringify({ type: "move", from: "e9", to: "e4" }))).toBeNull();
     expect(parseClientMessage(JSON.stringify({ type: "move", from: "b7", to: "b8", promotion: "k" }))).toBeNull();
-    expect(parseClientMessage(JSON.stringify({ type: "resign" }))).toBeNull();
+    expect(parseClientMessage(JSON.stringify({ type: "takeback" }))).toBeNull();
     expect(parseClientMessage("{")).toBeNull();
     expect(parseClientMessage("null")).toBeNull();
     expect(parseClientMessage(new ArrayBuffer(4))).toBeNull();
@@ -103,5 +108,24 @@ describe("message rate", () => {
     const rate = new MessageRate(3, 1000);
     expect([0, 10, 20, 30].map((t) => rate.allow(t))).toEqual([true, true, true, false]);
     expect(rate.allow(1000)).toBe(true);
+  });
+});
+
+describe("resigning", () => {
+  const going = { ready: true, over: false, resigned: null };
+
+  it("lets a seated player resign while the game is going, whoever is to move", () => {
+    expect(resignationOf({ ...going, seat: "w" })).toBe("w");
+    expect(resignationOf({ ...going, seat: "b" })).toBe("b");
+  });
+
+  it("does not let a watcher resign, nor anyone before the opponent has come", () => {
+    expect(resignationOf({ ...going, seat: null })).toBe("not_your_turn");
+    expect(resignationOf({ ...going, seat: "w", ready: false })).toBe("not_your_turn");
+  });
+
+  it("refuses a resignation after mate, a draw or an earlier resignation", () => {
+    expect(resignationOf({ ...going, seat: "w", over: true })).toBe("game_over");
+    expect(resignationOf({ ...going, seat: "b", resigned: "w" })).toBe("game_over");
   });
 });
