@@ -5,6 +5,7 @@ import { parseClientMessage } from "./message";
 import { clockAfterMove, flaggedAt, newMatchClock, readClock, stopClock, type MatchClock } from "./match-clock";
 import { MessageRate } from "./rate";
 import { resignationOf } from "./resign";
+import { restoreGame } from "./saved-game";
 import { claimSeat, type SeatHashes } from "./seats";
 
 type Names = Record<Color, string | null>;
@@ -16,7 +17,9 @@ type Names = Record<Color, string | null>;
  */
 interface SavedGame {
   v: 2;
-  pgn: string;
+  /** The moves in standard notation; records of earlier versions have `pgn` instead. */
+  moves?: string[];
+  pgn?: string;
   seats: SeatHashes;
   resigned?: Color | null;
   flagged?: Color | null;
@@ -54,7 +57,7 @@ export class GameRoom {
     ctx.blockConcurrencyWhile(async () => {
       const saved = await ctx.storage.get<SavedGame | { pgn: string }>(SAVE_KEY);
       if (!saved) return;
-      if (saved.pgn) this.game.loadPgn(saved.pgn);
+      this.game = restoreGame(saved);
       // Records from before the seat keys kept the browsers' own ids; those seats start free again.
       this.configured = true;
       if ("v" in saved && saved.v === 2) {
@@ -213,7 +216,7 @@ export class GameRoom {
   private async save(): Promise<void> {
     const record: SavedGame = {
       v: 2,
-      pgn: this.game.pgn(),
+      moves: this.game.history(),
       seats: this.seats,
       resigned: this.resigned,
       flagged: this.flagged,
